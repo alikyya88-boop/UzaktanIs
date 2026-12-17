@@ -126,12 +126,12 @@ public class DetailActivity extends Activity {
         translated = j.descTr;
         if (plain.isEmpty() && "greenhouse".equals(j.source)) {
             desc.setText("Açıklama şirket sitesinden indiriliyor…");
-            final String key = j.key;
+            final String gKey = j.key;
             final Context app = getApplicationContext();
             BG.execute(() -> {
                 try {
-                    String html = Sources.greenhouseDesc(key);
-                    Db.get(app).saveDescHtml(key, html);
+                    String html = Sources.greenhouseDesc(gKey);
+                    Db.get(app).saveDescHtml(gKey, html);
                     final String pl = Util.plain(html);
                     runOnUiThread(() -> {
                         if (!alive) return;
