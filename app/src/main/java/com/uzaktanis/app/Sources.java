@@ -100,9 +100,28 @@ public class Sources {
 
     // ---------------- We Work Remotely (RSS) ----------------
     public static List<Job> wwr() throws Exception {
-        String xml = get("https://weworkremotely.com/remote-jobs.rss");
+        return rss("wwr", "https://weworkremotely.com/remote-jobs.rss", true);
+    }
+
+    /** "remote" geçiyor ve "hybrid/onsite" geçmiyor mu? (karışık sitelerde süzmek için) */
+    public static boolean looksRemote(String text) {
+        String t = text.toLowerCase(java.util.Locale.ROOT);
+        boolean r = t.contains("remote") || t.contains("anywhere") || t.contains("uzaktan")
+                || t.contains("work from home") || t.contains("home based") || t.contains("home-based")
+                || t.contains("homeoffice") || t.contains("home office") || t.contains("fully distributed");
+        boolean bad = t.contains("hybrid") || t.contains("hibrit") || t.contains("on-site only")
+                || t.contains("onsite only") || t.contains("no remote") || t.contains("not remote");
+        return r && !bad;
+    }
+
+    /** Genel RSS/Atom okuyucu. remoteOnly=false ise sadece "remote" geçen ilanları alır. */
+    public static List<Job> rss(String source, String url, boolean remoteOnly) throws Exception {
+        String xml = get(url);
         XmlPullParser p = Xml.newPullParser();
         p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false);
+        try {
+            p.setFeature("http://xmlpull.org/v1/doc/features.html#relaxed", true);
+        } catch (Exception ignored) { }
         p.setInput(new StringReader(xml));
         List<Job> out = new ArrayList<>();
         long cut = Db.cutoff();
@@ -113,41 +132,76 @@ public class Sources {
         while (ev != XmlPullParser.END_DOCUMENT) {
             if (ev == XmlPullParser.START_TAG) {
                 String name = p.getName();
-                if ("item".equals(name)) {
+                if ("item".equals(name) || "entry".equals(name)) {
                     cur = new HashMap<>();
                 } else if (cur != null) {
                     tag = name;
                     sb.setLength(0);
+                    if ("link".equals(name)) {
+                        String href = p.getAttributeValue(null, "href");
+                        if (href != null && !cur.containsKey("link")) cur.put("link", href);
+                    }
                 }
             } else if (ev == XmlPullParser.TEXT) {
                 if (cur != null && tag != null) sb.append(p.getText());
             } else if (ev == XmlPullParser.END_TAG) {
                 String name = p.getName();
-                if ("item".equals(name) && cur != null) {
-                    long ts = Util.rfc822(cur.get("pubDate"));
-                    if (ts >= cut) {
-                        String full = nz(cur.get("title"));
-                        String company = "", title = full;
-                        int k = full.indexOf(": ");
-                        if (k > 0) {
-                            company = full.substring(0, k);
-                            title = full.substring(k + 2);
-                        }
-                        String link = nz(cur.get("link"));
-                        String guid = nz(cur.get("guid"));
-                        out.add(Job.make("wwr", guid.isEmpty() ? link : guid, title, company,
-                                nz(cur.get("region")), nz(cur.get("type")), "", link,
-                                nz(cur.get("description")), ts));
-                    }
+                if (("item".equals(name) || "entry".equals(name)) && cur != null) {
+                    Job j = rssJob(source, cur, remoteOnly, cut);
+                    if (j != null) out.add(j);
                     cur = null;
                 } else if (cur != null && name.equals(tag)) {
-                    cur.put(tag, sb.toString().trim());
+                    String v = sb.toString().trim();
+                    if (!v.isEmpty() && (!cur.containsKey(tag) || cur.get(tag).isEmpty())) cur.put(tag, v);
                     tag = null;
                 }
             }
             ev = p.next();
         }
         return out;
+    }
+
+    private static String first(Map<String, String> m, String... keys) {
+        for (String k : keys) {
+            String v = m.get(k);
+            if (v != null && !v.trim().isEmpty()) return v.trim();
+        }
+        return "";
+    }
+
+    private static Job rssJob(String source, Map<String, String> cur, boolean remoteOnly, long cut) {
+        String d = first(cur, "pubDate", "published", "updated", "dc:date");
+        long ts = Util.rfc822(d);
+        if (ts == 0) ts = Util.iso(d);
+        if (ts < cut) return null;
+        String full = first(cur, "title");
+        String company = first(cur, "company", "job_listing:company", "jobs:company", "job:company");
+        String title = full;
+        if (company.isEmpty()) {
+            int k = full.indexOf(": ");
+            if (k > 0 && k < 60) {
+                company = full.substring(0, k);
+                title = full.substring(k + 2);
+            } else {
+                int at = full.lastIndexOf(" at ");
+                if (at > 0) {
+                    company = full.substring(at + 4);
+                    title = full.substring(0, at);
+                }
+            }
+        }
+        String loc = first(cur, "region", "location", "job_listing:location", "jobs:location", "job:location", "country");
+        String desc = first(cur, "content:encoded", "description", "content", "summary");
+        String type = first(cur, "type", "job_listing:job_type", "category");
+        if (!remoteOnly && !looksRemote(full + " " + loc + " " + type + " " + first(cur, "category"))) {
+            String dPlain = desc.length() > 3000 ? desc.substring(0, 3000) : desc;
+            String low = dPlain.toLowerCase(java.util.Locale.ROOT);
+            if (!(low.contains("fully remote") || low.contains("100% remote") || low.contains("remote position")
+                    || low.contains("this is a remote") || low.contains("remote-first"))) return null;
+        }
+        String link = first(cur, "link", "guid");
+        String guid = first(cur, "guid", "id", "link");
+        return Job.make(source, guid, title, company, loc, type, "", link, desc, ts);
     }
 
     static String nz(String s) {
@@ -262,6 +316,183 @@ public class Sources {
             out.add(Job.make("wn", s(x, "url"), s(x, "title"), s(x, "company_name"),
                     s(x, "location"), s(x, "category_name"), "", s(x, "url"),
                     s(x, "description"), ts));
+        }
+        return out;
+    }
+
+    // ---------------- The Muse (Esnek / Uzaktan) ----------------
+    public static List<Job> muse() throws Exception {
+        List<Job> out = new ArrayList<>();
+        long cut = Db.cutoff();
+        for (int page = 0; page < 30; page++) {
+            JSONObject o = new JSONObject(get("https://www.themuse.com/api/public/jobs?location="
+                    + URLEncoder.encode("Flexible / Remote", "UTF-8") + "&descending=true&page=" + page));
+            JSONArray a = o.optJSONArray("results");
+            if (a == null || a.length() == 0) break;
+            int fresh = 0;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.optJSONObject(i);
+                if (x == null) continue;
+                long ts = Util.iso(s(x, "publication_date"));
+                if (ts < cut) continue;
+                fresh++;
+                JSONObject comp = x.optJSONObject("company");
+                JSONObject refs = x.optJSONObject("refs");
+                StringBuilder loc = new StringBuilder();
+                JSONArray ls = x.optJSONArray("locations");
+                for (int k = 0; ls != null && k < ls.length() && k < 5; k++) {
+                    String n = s(ls.optJSONObject(k), "name");
+                    if (n.isEmpty()) continue;
+                    if (loc.length() > 0) loc.append(", ");
+                    loc.append(n);
+                }
+                StringBuilder lv = new StringBuilder();
+                JSONArray lvs = x.optJSONArray("levels");
+                for (int k = 0; lvs != null && k < lvs.length() && k < 2; k++) {
+                    if (lv.length() > 0) lv.append(", ");
+                    lv.append(s(lvs.optJSONObject(k), "name"));
+                }
+                out.add(Job.make("muse", s(x, "id"), s(x, "name"), s(comp, "name"), loc.toString(),
+                        lv.toString(), "", s(refs, "landing_page"), s(x, "contents"), ts));
+            }
+            int pc = o.optInt("page_count", 0);
+            if (fresh == 0 || page + 1 >= pc) break;
+        }
+        return out;
+    }
+
+    // ---------------- Hacker News "Who is hiring?" ----------------
+    public static List<Job> hackerNews() throws Exception {
+        JSONObject q = new JSONObject(get("https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=6"));
+        JSONArray hits = q.getJSONArray("hits");
+        List<Job> out = new ArrayList<>();
+        long cut = Db.cutoff();
+        int threads = 0;
+        for (int h = 0; h < hits.length() && threads < 2; h++) {
+            JSONObject st = hits.getJSONObject(h);
+            if (!s(st, "title").toLowerCase(java.util.Locale.ROOT).contains("who is hiring")) continue;
+            if (Util.iso(s(st, "created_at")) < cut - 31 * Db.DAY) break;
+            threads++;
+            JSONObject item = new JSONObject(get("https://hn.algolia.com/api/v1/items/" + s(st, "objectID")));
+            JSONArray ch = item.optJSONArray("children");
+            for (int i = 0; ch != null && i < ch.length(); i++) {
+                JSONObject c = ch.optJSONObject(i);
+                if (c == null) continue;
+                long ts = Util.iso(s(c, "created_at"));
+                String html = s(c, "text");
+                if (ts < cut || html.isEmpty()) continue;
+                String firstLine = html;
+                int pIdx = firstLine.indexOf("<p>");
+                if (pIdx > 0) firstLine = firstLine.substring(0, pIdx);
+                firstLine = Util.plain(firstLine).replace('\n', ' ').trim();
+                if (!looksRemote(firstLine)) continue;
+                String company = firstLine;
+                int bar = company.indexOf('|');
+                if (bar > 0) company = company.substring(0, bar).trim();
+                if (company.length() > 60) company = company.substring(0, 60);
+                String title = firstLine.length() > 160 ? firstLine.substring(0, 160) + "…" : firstLine;
+                String id = s(c, "id");
+                out.add(Job.make("hn", id, title, company, "Remote", "", "",
+                        "https://news.ycombinator.com/item?id=" + id, html, ts));
+            }
+        }
+        return out;
+    }
+
+    // ---------------- Şirket kariyer sistemleri ----------------
+    /** Greenhouse: hafif liste (açıklama ilan açılınca indirilir). */
+    public static List<Job> greenhouse(String slug) throws Exception {
+        JSONObject o = new JSONObject(get("https://boards-api.greenhouse.io/v1/boards/" + slug + "/jobs"));
+        JSONArray a = o.optJSONArray("jobs");
+        List<Job> out = new ArrayList<>();
+        long cut = Db.cutoff();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject x = a.optJSONObject(i);
+            if (x == null) continue;
+            long ts = Util.iso(s(x, "first_published"));
+            if (ts == 0) ts = Util.iso(s(x, "updated_at"));
+            if (ts < cut) continue;
+            String loc = s(x.optJSONObject("location"), "name");
+            if (!looksRemote(loc + " " + s(x, "title"))) continue;
+            String company = s(x, "company_name");
+            if (company.isEmpty()) company = slug;
+            Job j = Job.make("greenhouse", slug + "/" + s(x, "id"), s(x, "title"), company, loc, "", "",
+                    s(x, "absolute_url"), "", ts);
+            j.applyUrl = s(x, "absolute_url");
+            out.add(j);
+        }
+        return out;
+    }
+
+    /** Greenhouse ilan açıklaması (ilan açılınca). key = "greenhouse:slug/id" */
+    public static String greenhouseDesc(String key) throws Exception {
+        String k = key.substring(key.indexOf(':') + 1);
+        int sl = k.indexOf('/');
+        JSONObject o = new JSONObject(get("https://boards-api.greenhouse.io/v1/boards/" + k.substring(0, sl)
+                + "/jobs/" + k.substring(sl + 1)));
+        return s(o, "content");
+    }
+
+    public static List<Job> lever(String slug) throws Exception {
+        JSONArray a = new JSONArray(get("https://api.lever.co/v0/postings/" + slug + "?mode=json"));
+        List<Job> out = new ArrayList<>();
+        long cut = Db.cutoff();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject x = a.optJSONObject(i);
+            if (x == null) continue;
+            long ts = Util.epoch(x.optLong("createdAt", 0));
+            if (ts < cut) continue;
+            JSONObject cat = x.optJSONObject("categories");
+            String loc = s(cat, "location");
+            String wt = s(x, "workplaceType");
+            boolean remote = "remote".equalsIgnoreCase(wt) || (!"hybrid".equalsIgnoreCase(wt)
+                    && !"onsite".equalsIgnoreCase(wt) && looksRemote(loc));
+            if (!remote) continue;
+            String desc = s(x, "description") + s(x, "descriptionBody") + listsHtml(x.optJSONArray("lists")) + s(x, "additional");
+            if (desc.isEmpty()) desc = s(x, "descriptionPlain");
+            Job j = Job.make("lever", slug + "/" + s(x, "id"), s(x, "text"), pretty(slug), loc.isEmpty() ? "Remote" : loc,
+                    s(cat, "commitment"), "", s(x, "hostedUrl"), desc, ts);
+            j.applyUrl = s(x, "applyUrl");
+            out.add(j);
+        }
+        return out;
+    }
+
+    static String pretty(String slug) {
+        String t = slug.replaceAll("(-\\d+)$", "").replace('-', ' ').replace(".com", "");
+        return t.isEmpty() ? slug : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+    }
+
+    private static String listsHtml(JSONArray lists) {
+        if (lists == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < lists.length(); i++) {
+            JSONObject l = lists.optJSONObject(i);
+            if (l == null) continue;
+            b.append("<p><b>").append(s(l, "text")).append("</b></p><ul>").append(s(l, "content")).append("</ul>");
+        }
+        return b.toString();
+    }
+
+    public static List<Job> ashby(String slug) throws Exception {
+        JSONObject o = new JSONObject(get("https://api.ashbyhq.com/posting-api/job-board/" + slug + "?includeCompensation=true"));
+        JSONArray a = o.optJSONArray("jobs");
+        List<Job> out = new ArrayList<>();
+        long cut = Db.cutoff();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject x = a.optJSONObject(i);
+            if (x == null || (x.has("isListed") && !x.optBoolean("isListed", true))) continue;
+            long ts = Util.iso(s(x, "publishedAt"));
+            if (ts < cut) continue;
+            String wt = s(x, "workplaceType");
+            boolean remote = "remote".equalsIgnoreCase(wt) || (x.optBoolean("isRemote", false) && !"hybrid".equalsIgnoreCase(wt));
+            if (!remote) continue;
+            JSONObject comp = x.optJSONObject("compensation");
+            String sal = s(comp, "compensationTierSummary");
+            Job j = Job.make("ashby", slug + "/" + s(x, "id"), s(x, "title"), pretty(slug), s(x, "location"),
+                    s(x, "employmentType"), sal, s(x, "jobUrl"), s(x, "descriptionHtml"), ts);
+            j.applyUrl = s(x, "applyUrl");
+            out.add(j);
         }
         return out;
     }

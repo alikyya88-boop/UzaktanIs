@@ -68,24 +68,62 @@ public class Engine {
         srcs.add(new Src("Himalayas", Sources::himalayas));
         srcs.add(new Src("Arbeitnow", Sources::arbeitnow));
         srcs.add(new Src("Working Nomads", Sources::workingNomads));
+        srcs.add(new Src("The Muse", Sources::muse));
+        if (now - p.getLong("lastHn", 0) > 6 * 3600000L) srcs.add(new Src("Hacker News", Sources::hackerNews));
 
-        post("İlanlar " + srcs.size() + " kaynaktan toplanıyor…", false, false);
-        ExecutorService pool = Executors.newFixedThreadPool(4);
+        org.json.JSONObject cfg = Config.load(app);
+        org.json.JSONArray rss = cfg.optJSONArray("rss");
+        for (int i = 0; rss != null && i < rss.length(); i++) {
+            org.json.JSONObject r = rss.optJSONObject(i);
+            if (r == null) continue;
+            final String name = r.optString("name", "RSS");
+            final String url = r.optString("url", "");
+            final boolean ro = r.optBoolean("remoteOnly", true);
+            if (!url.isEmpty()) srcs.add(new Src(name, () -> Sources.rss(name, url, ro)));
+        }
+        // Şirketlerin kendi kariyer sayfaları: çok veri harcar, Wi-Fi'da (ya da 2 günde bir) taranır
+        int companies = 0;
+        boolean wifi = !isMetered(app);
+        if (wifi || now - p.getLong("lastAts", 0) > 48 * 3600000L) {
+            String[] kinds = {"greenhouse", "lever", "ashby"};
+            for (String kind : kinds) {
+                org.json.JSONArray arr = cfg.optJSONArray(kind);
+                for (int i = 0; arr != null && i < arr.length(); i++) {
+                    final String slug = arr.optString(i, "").trim();
+                    if (slug.isEmpty()) continue;
+                    companies++;
+                    Callable<List<Job>> call;
+                    if ("greenhouse".equals(kind)) call = () -> Sources.greenhouse(slug);
+                    else if ("lever".equals(kind)) call = () -> Sources.lever(slug);
+                    else call = () -> Sources.ashby(slug);
+                    srcs.add(new Src("@" + slug, call));
+                }
+            }
+            p.edit().putLong("lastAts", now).apply();
+        }
+
+        post("İlanlar " + (srcs.size() - companies) + " siteden ve " + companies + " şirket kariyer sayfasından toplanıyor…", false, false);
+        ExecutorService pool = Executors.newFixedThreadPool(6);
         List<Future<List<Job>>> fs = new ArrayList<>();
         for (Src s : srcs) fs.add(pool.submit(s.call));
         List<Job> all = new ArrayList<>();
         List<String> failed = new ArrayList<>();
-        long deadline = System.currentTimeMillis() + 4 * 60000L;
+        int okSites = 0, okCompanies = 0;
+        long deadline = System.currentTimeMillis() + 6 * 60000L;
         for (int i = 0; i < srcs.size(); i++) {
+            String name = srcs.get(i).name;
             try {
-                long left = Math.max(1000, deadline - System.currentTimeMillis());
+                long left = Math.max(500, deadline - System.currentTimeMillis());
                 List<Job> r = fs.get(i).get(left, TimeUnit.MILLISECONDS);
                 all.addAll(r);
-                if ("Remotive".equals(srcs.get(i).name)) p.edit().putLong("lastRemotive", now).apply();
+                if (name.startsWith("@")) okCompanies++; else okSites++;
+                if ("Remotive".equals(name)) p.edit().putLong("lastRemotive", now).apply();
+                if ("Hacker News".equals(name)) p.edit().putLong("lastHn", now).apply();
             } catch (Exception e) {
-                failed.add(srcs.get(i).name);
+                if (!name.startsWith("@")) failed.add(name);
                 fs.get(i).cancel(true);
             }
+            if (i % 10 == 9) post("Taranıyor: " + (i + 1) + "/" + srcs.size() + " kaynak · " + all.size() + " güncel ilan bulundu", false, false);
         }
         pool.shutdownNow();
 
@@ -93,10 +131,22 @@ public class Engine {
         int removed = db.cleanup();
         int added = db.insertAll(all, now);
         p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0)).apply();
-        String m = added + " yeni ilan eklendi";
+        String m = added + " yeni ilan eklendi · " + okSites + " site";
+        if (companies > 0) m += " + " + okCompanies + " şirket tarandı";
+        else m += " (şirket sayfaları Wi-Fi'da taranır)";
         if (removed > 0) m += " · 1 aydır bekleyen " + removed + " ilan silindi";
-        if (!failed.isEmpty()) m += " · Ulaşılamadı: " + android.text.TextUtils.join(", ", failed);
+        if (failed.size() > 4) m += " · " + failed.size() + " siteye şu an ulaşılamadı";
+        else if (!failed.isEmpty()) m += " · Ulaşılamadı: " + android.text.TextUtils.join(", ", failed);
         return m;
+    }
+
+    static boolean isMetered(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            return cm != null && cm.isActiveNetworkMetered();
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     public static void translateTitles(Context ctx) {

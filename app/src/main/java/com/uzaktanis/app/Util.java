@@ -140,6 +140,11 @@ public class Util {
             case "himalayas": return "Himalayas";
             case "arbeitnow": return "Arbeitnow";
             case "wn": return "Working Nomads";
+            case "muse": return "The Muse";
+            case "hn": return "Hacker News";
+            case "greenhouse": return "Şirket sitesi (Greenhouse)";
+            case "lever": return "Şirket sitesi (Lever)";
+            case "ashby": return "Şirket sitesi (Ashby)";
             default: return src;
         }
     }

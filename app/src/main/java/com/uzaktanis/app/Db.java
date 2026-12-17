@@ -188,6 +188,12 @@ public class Db extends SQLiteOpenHelper {
         getWritableDatabase().update("jobs", v, "key=?", new String[]{key});
     }
 
+    public void saveDescHtml(String key, String html) {
+        ContentValues v = new ContentValues();
+        v.put("desc_html", html);
+        getWritableDatabase().update("jobs", v, "key=?", new String[]{key});
+    }
+
     public void setStatus(String key, int to) {
         long now = System.currentTimeMillis();
         ContentValues v = new ContentValues();

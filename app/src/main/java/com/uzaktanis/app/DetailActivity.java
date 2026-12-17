@@ -124,7 +124,30 @@ public class DetailActivity extends Activity {
 
         plain = Util.plain(j.descHtml);
         translated = j.descTr;
-        if (plain.isEmpty()) {
+        if (plain.isEmpty() && "greenhouse".equals(j.source)) {
+            desc.setText("Açıklama şirket sitesinden indiriliyor…");
+            final String key = j.key;
+            final Context app = getApplicationContext();
+            BG.execute(() -> {
+                try {
+                    String html = Sources.greenhouseDesc(key);
+                    Db.get(app).saveDescHtml(key, html);
+                    final String pl = Util.plain(html);
+                    runOnUiThread(() -> {
+                        if (!alive) return;
+                        plain = pl;
+                        if (plain.isEmpty()) {
+                            desc.setText("Açıklama alınamadı. \"İlanı aç\" ile şirket sitesinde oku.");
+                        } else {
+                            desc.setText("Açıklama Türkçeye çevriliyor…\n\n" + plain);
+                            translateDesc();
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> { if (alive) desc.setText("Açıklama indirilemedi. \"İlanı aç\" ile şirket sitesinde oku."); });
+                }
+            });
+        } else if (plain.isEmpty()) {
             desc.setText("Bu kaynak açıklama vermemiş. Ayrıntılar için \"İlanı aç\" butonuna bas.");
             toggle.setVisibility(android.view.View.GONE);
         } else if (translated != null) {

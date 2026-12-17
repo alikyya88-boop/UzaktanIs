@@ -121,12 +121,18 @@ public class MainActivity extends Activity implements Engine.Listener {
                 "Google İş Arama – Türkiye uzaktan (Kariyer.net vb. dahil)",
                 "LinkedIn – Türkiye, uzaktan, son 15 gün",
                 "LinkedIn – Dünya geneli, uzaktan, son 15 gün",
-                "Indeed Türkiye – uzaktan, son 14 gün"};
+                "Indeed Türkiye – uzaktan, son 14 gün",
+                "Yenibiris – uzaktan ilanlar",
+                "Techcareer – uzaktan ilanlar",
+                "Google İş Arama – dünya geneli remote"};
         final String[] urls = {
                 "https://www.google.com/search?q=" + android.net.Uri.encode("uzaktan iş ilanları") + "&ibp=htl;jobs",
                 "https://www.linkedin.com/jobs/search/?location=T%C3%BCrkiye&f_WT=2&f_TPR=r1296000",
                 "https://www.linkedin.com/jobs/search/?location=Worldwide&f_WT=2&f_TPR=r1296000",
-                "https://tr.indeed.com/jobs?q=uzaktan&l=&fromage=14"};
+                "https://tr.indeed.com/jobs?q=uzaktan&l=&fromage=14",
+                "https://www.yenibiris.com/is-ilanlari/uzaktan",
+                "https://www.techcareer.net/en/jobs/uzaktan",
+                "https://www.google.com/search?q=" + android.net.Uri.encode("remote jobs worldwide") + "&ibp=htl;jobs"};
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Diğer siteler (tarayıcıda açılır)")
                 .setItems(names, (d, w) -> {
