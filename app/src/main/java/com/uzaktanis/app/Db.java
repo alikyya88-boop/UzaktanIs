@@ -215,6 +215,11 @@ public class Db extends SQLiteOpenHelper {
         getWritableDatabase().update("jobs", v, "key=?", new String[]{j.key});
     }
 
+    /** ML Kit çeviremediği için orijinal kalan başlıkları (title_tr = title) yeniden çeviri sırasına koy. */
+    public void resetUntranslatedFallbacks() {
+        getWritableDatabase().execSQL("UPDATE jobs SET title_tr=NULL, loc_tr=NULL WHERE title_tr=title AND status!=2");
+    }
+
     public void saveDesc(String key, String tr, String lang) {
         ContentValues v = new ContentValues();
         v.put("desc_tr", tr);

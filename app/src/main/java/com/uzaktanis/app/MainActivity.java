@@ -44,6 +44,11 @@ public class MainActivity extends Activity implements Engine.Listener {
         LinearLayout head = Ui.row(c);
         TextView title = Ui.text(c, "Uzaktan İş", 24, Ui.TEXT, true);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        Button set = Ui.button(c, "⚙", Ui.CARD);
+        set.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
+        slp.rightMargin = Ui.dp(c, 6);
+        head.addView(set, slp);
         Button more = Ui.button(c, "🌐", Ui.CARD);
         more.setOnClickListener(v -> otherSites());
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);

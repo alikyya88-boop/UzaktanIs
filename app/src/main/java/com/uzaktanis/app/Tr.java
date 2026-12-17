@@ -59,15 +59,19 @@ public class Tr {
 
     /** Dil modelini indirir. Her dilin kendi kilidi var: bir dilin indirmesi diğerlerini bekletmez. */
     public static void ensure(String src) throws ModelUnavailable {
+        ensure(src, 300);
+    }
+
+    public static void ensure(String src, int seconds) throws ModelUnavailable {
         if (ready.contains(src)) return;
         synchronized (lockFor(src)) {
             if (ready.contains(src)) return;
             try {
                 Tasks.await(client(src).downloadModelIfNeeded(new DownloadConditions.Builder().build()),
-                        5, TimeUnit.MINUTES);
+                        seconds, TimeUnit.SECONDS);
                 ready.add(src);
             } catch (Exception e) {
-                throw new ModelUnavailable("Çeviri modeli indirilemedi (" + src + "). İnternet bağlantını kontrol edip tekrar dene.", e);
+                throw new ModelUnavailable("Telefon çeviri modelini indiremedi (" + src + "). En kolay çözüm: ⚙ Ayarlar'dan Gemini anahtarı ekle.", e);
             }
         }
     }

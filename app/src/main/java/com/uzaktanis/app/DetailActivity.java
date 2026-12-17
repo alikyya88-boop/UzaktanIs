@@ -215,7 +215,21 @@ public class DetailActivity extends Activity {
         final Context app = getApplicationContext();
         BG.execute(() -> {
             try {
-                String lang = known;
+                if (Gemini.has(app)) {
+                    runOnUiThread(() -> {
+                        if (alive && translated == null) desc.setText("⏳ Gemini ile çevriliyor (birkaç saniye)…\n\n" + text);
+                    });
+                    String in = text.length() > 15000 ? text.substring(0, 15000) : text;
+                    String tr = new Gemini(app).translateJob(in);
+                    Db.get(app).saveDesc(key, tr, "gem");
+                    runOnUiThread(() -> {
+                        if (!alive) return;
+                        translated = tr;
+                        showDesc();
+                    });
+                    return;
+                }
+                String lang = "gem".equals(known) ? null : known;
                 if (lang == null) {
                     String sample = text.length() > 600 ? text.substring(0, 600) : text;
                     lang = Tr.detect(j.title + ". " + sample);
@@ -233,8 +247,9 @@ public class DetailActivity extends Activity {
                 if (!Tr.isReady(lang)) {
                     runOnUiThread(() -> {
                         if (alive && translated == null)
-                            desc.setText("Bu dilin çeviri modeli indiriliyor (~30 MB, sadece bir kez)…\n\n" + text);
+                            desc.setText("Çeviri modeli indiriliyor (~30 MB, sadece bir kez)…\n\n" + text);
                     });
+                    Tr.ensure(lang, 60);
                 }
                 String tr = Tr.longText(text, lang, (done, total, partial) -> runOnUiThread(() -> {
                     if (alive && translated == null && done < total)

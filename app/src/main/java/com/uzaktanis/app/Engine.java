@@ -142,6 +142,53 @@ public class Engine {
         return m;
     }
 
+    /** Gemini ile 40'ar başlık toplu çeviri. */
+    private static int geminiTitles(Context app, Db db, int total) throws Exception {
+        Gemini g = new Gemini(app);
+        int done = 0;
+        post("Başlıklar Gemini ile Türkçeye çevriliyor…", false, false);
+        while (true) {
+            List<Job> batch = db.untranslated(40);
+            if (batch.isEmpty()) break;
+            int waited = 0;
+            while (detailOpen > 0 && waited < 600) {
+                Thread.sleep(500);
+                waited++;
+            }
+            org.json.JSONArray in = new org.json.JSONArray();
+            for (int i = 0; i < batch.size(); i++) {
+                Job j = batch.get(i);
+                in.put(new org.json.JSONObject().put("i", i).put("t", j.title).put("l", j.location == null ? "" : j.location));
+            }
+            org.json.JSONArray out;
+            try {
+                out = g.translateHeaders(in);
+            } catch (Exception e) {
+                post("Başlık çevirisi durdu: " + e.getMessage() + " (sonraki yenilemede devam eder)", true, false);
+                return done;
+            }
+            java.util.Map<Integer, org.json.JSONObject> byI = new java.util.HashMap<>();
+            for (int k = 0; k < out.length(); k++) {
+                org.json.JSONObject o = out.optJSONObject(k);
+                if (o != null) byI.put(o.optInt("i", -1), o);
+            }
+            for (int i = 0; i < batch.size(); i++) {
+                Job j = batch.get(i);
+                org.json.JSONObject o = byI.get(i);
+                String t = o == null ? "" : o.optString("t", "");
+                j.titleTr = t.isEmpty() ? j.title : t;
+                j.locTr = o == null ? null : o.optString("l", null);
+                j.lang = "gem";
+                db.saveHeader(j);
+                done++;
+            }
+            post("Başlıklar Türkçeye çevriliyor: " + done + "/" + total, true, false);
+            Thread.sleep(4000); // ücretsiz kotayı aşmamak için
+        }
+        post("Hazır · " + done + " ilan başlığı çevrildi", true, false);
+        return done;
+    }
+
     static boolean isMetered(Context c) {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -160,6 +207,10 @@ public class Engine {
             try {
                 int total = db.countUntranslated();
                 if (total == 0) return;
+                if (Gemini.has(app)) {
+                    done = geminiTitles(app, db, total);
+                    return;
+                }
                 post("Başlıklar Türkçeye çevriliyor… (ilk seferde dil modeli iner, ~30 MB)", false, false);
                 while (true) {
                     List<Job> batch = db.untranslated(25);

@@ -1,0 +1,247 @@
+package com.uzaktanis.app;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Google Gemini API ile konuşur. Arka planda (ana iş parçacığı dışında) çağrılmalı.
+ * - Model yoğunsa (503/500) birkaç kez bekleyip tekrar dener, sonra hesabında açık olan başka bir "flash" modele geçer.
+ * - Model kapatıldıysa (404) Google'ın önerdiği modele kalıcı olarak geçer.
+ */
+public class Gemini {
+    private final String key;
+    private String model;
+    private android.content.SharedPreferences store;
+    private boolean switched = false;
+
+    private static List<String> modelCache;   // hesabın kullanabildiği modeller (bir kez sorulur)
+
+    public Gemini(String key, String model) {
+        this.key = key;
+        this.model = model;
+    }
+
+    public static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+    public static String key(android.content.Context c) {
+        return Engine.prefs(c).getString("geminiKey", "").trim();
+    }
+
+    public static boolean has(android.content.Context c) {
+        return !key(c).isEmpty();
+    }
+
+    /** Ayarlardaki anahtarla; Google bir model kapatıp yenisini önerirse ona geçer ve kaydeder. */
+    public Gemini(android.content.Context c) {
+        this(key(c), modelOf(c));
+        this.store = Engine.prefs(c);
+    }
+
+    private static String modelOf(android.content.Context c) {
+        String m = Engine.prefs(c).getString("geminiModel", "").trim();
+        if (m.isEmpty() || m.startsWith("gemini-1") || m.startsWith("gemini-2")) return DEFAULT_MODEL;
+        return m;
+    }
+
+    static class HttpError extends Exception {
+        final int code; final String body;
+        HttpError(int code, String body, String msg) { super(msg); this.code = code; this.body = body; }
+    }
+
+    /**
+     * @param system   sistem talimatı
+     * @param contents [{role:"user"|"model", parts:[{text}]}]
+     * @param json     cevap JSON olarak mı istensin
+     */
+    public String generate(String system, JSONArray contents, boolean json, double temperature) throws Exception {
+        HttpError last = null;
+
+        // 1) Asıl model: yoğunsa 2 sn ve 6 sn bekleyip tekrar dene
+        long[] waits = {0, 2000, 6000};
+        for (long w : waits) {
+            if (w > 0) Thread.sleep(w);
+            try {
+                return call(model, system, contents, json, temperature);
+            } catch (HttpError e) {
+                last = e;
+                if (e.code == 404 && !switched) {
+                    String sug = suggestion(e.body);
+                    if (sug != null) {
+                        switched = true;
+                        model = sug;
+                        if (store != null) store.edit().putString("geminiModel", sug).apply();
+                        return generate(system, contents, json, temperature);
+                    }
+                }
+                if (!busy(e.code)) throw friendly(e);
+            }
+        }
+
+        // 2) Hâlâ yoğun: hesabın kullanabildiği başka bir flash modeli dene (kalıcı değil)
+        for (String alt : fallbacks()) {
+            try {
+                return call(alt, system, contents, json, temperature);
+            } catch (HttpError e) {
+                last = e;
+                if (!busy(e.code) && e.code != 404 && e.code != 400) throw friendly(e);
+            }
+        }
+        throw new Exception("Gemini şu an çok yoğun. 1–2 dakika sonra tekrar dene."
+                + (last != null ? "\n(" + last.code + ")" : ""));
+    }
+
+    private static boolean busy(int code) { return code == 503 || code == 500 || code == 502 || code == 504; }
+
+    private Exception friendly(HttpError e) {
+        String msg = e.getMessage();
+        if (e.code == 400 || e.code == 403) msg = "API anahtarı veya model adı hatalı olabilir.\n" + msg;
+        if (e.code == 429) msg = "Günlük/dakikalık kullanım sınırı doldu, biraz bekleyip tekrar dene.\n" + msg;
+        return new Exception("Hata " + e.code + ": " + msg);
+    }
+
+    private String suggestion(String resp) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("models/([A-Za-z0-9._-]+)").matcher(resp);
+        String s = null;
+        while (m.find()) if (!m.group(1).equals(model)) s = m.group(1).replaceAll("[.]+$", "");
+        if (s == null && !model.equals(DEFAULT_MODEL)) s = DEFAULT_MODEL;
+        return s;
+    }
+
+    /** Yedek modeller: hesabın listesinden metin üretebilen "flash" modeller (en fazla 3). */
+    private List<String> fallbacks() {
+        List<String> out = new ArrayList<>();
+        try {
+            if (modelCache == null) modelCache = listModels();
+            // Önce "lite" olmayan flash modeller, sonra diğer flash modeller
+            for (int pass = 0; pass < 2 && out.size() < 3; pass++)
+                for (String m : modelCache) {
+                    if (out.size() >= 3) break;
+                    if (m.equals(model) || out.contains(m)) continue;
+                    boolean lite = m.contains("lite");
+                    if (pass == 0 && lite) continue;
+                    out.add(m);
+                }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    private List<String> listModels() throws Exception {
+        URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200");
+        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("x-goog-api-key", key);
+        int code = c.getResponseCode();
+        String resp = read(code >= 400 ? c.getErrorStream() : c.getInputStream());
+        List<String> out = new ArrayList<>();
+        if (code >= 400) return out;
+        JSONArray arr = new JSONObject(resp).optJSONArray("models");
+        if (arr == null) return out;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject m = arr.optJSONObject(i);
+            if (m == null) continue;
+            String name = m.optString("name").replace("models/", "");
+            JSONArray methods = m.optJSONArray("supportedGenerationMethods");
+            boolean gen = methods != null && methods.toString().contains("generateContent");
+            String low = name.toLowerCase();
+            if (!gen || !low.contains("flash")) continue;
+            if (low.contains("tts") || low.contains("image") || low.contains("audio") || low.contains("live")
+                    || low.contains("embed") || low.contains("thinking") || low.startsWith("gemini-1")
+                    || low.startsWith("gemini-2")) continue;
+            out.add(name);
+        }
+        // Yeni sürümler önce (isim sırası tersten)
+        java.util.Collections.sort(out, java.util.Collections.reverseOrder());
+        return out;
+    }
+
+    private String call(String useModel, String system, JSONArray contents, boolean json, double temperature) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("systemInstruction", new JSONObject().put("parts",
+                new JSONArray().put(new JSONObject().put("text", system))));
+        body.put("contents", contents);
+        // Gemini 3.x modelleri temperature ayarını artık kabul etmiyor; sadece eski modellerde gönder
+        JSONObject cfg = new JSONObject();
+        if (useModel.startsWith("gemini-1") || useModel.startsWith("gemini-2")) cfg.put("temperature", temperature);
+        if (json) cfg.put("responseMimeType", "application/json");
+        body.put("generationConfig", cfg);
+
+        URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/"
+                + URLEncoder.encode(useModel, "UTF-8") + ":generateContent");
+        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(150000);
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        c.setRequestProperty("x-goog-api-key", key);
+        try (OutputStream o = c.getOutputStream()) {
+            o.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        int code = c.getResponseCode();
+        String resp = read(code >= 400 ? c.getErrorStream() : c.getInputStream());
+        if (code >= 400) {
+            String msg = resp;
+            try { msg = new JSONObject(resp).getJSONObject("error").optString("message", resp); }
+            catch (Exception ignored) { }
+            throw new HttpError(code, resp, msg);
+        }
+        JSONObject r = new JSONObject(resp);
+        JSONArray parts = r.getJSONArray("candidates").getJSONObject(0)
+                .getJSONObject("content").getJSONArray("parts");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length(); i++) {
+            JSONObject part = parts.getJSONObject(i);
+            if (part.optBoolean("thought", false)) continue;
+            sb.append(part.optString("text", ""));
+        }
+        return sb.toString().trim();
+    }
+
+    private static String read(InputStream in) throws Exception {
+        if (in == null) return "";
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        in.close();
+        return b.toString("UTF-8");
+    }
+
+    public static JSONObject msg(String role, String text) throws Exception {
+        return new JSONObject().put("role", role)
+                .put("parts", new JSONArray().put(new JSONObject().put("text", text)));
+    }
+
+    /** İlan metnini Türkçeye çevirir (biçimi korur). */
+    public String translateJob(String text) throws Exception {
+        String sys = "You are a professional translator. Translate the job posting the user sends into natural, fluent Turkish. "
+                + "Keep the same paragraphs, line breaks, bullet points and headings. Keep company names, product names, "
+                + "technologies, URLs and e-mail addresses unchanged. Do not add, summarize or omit anything. "
+                + "Output only the Turkish translation.";
+        return generate(sys, new JSONArray().put(msg("user", text)), false, 0.2);
+    }
+
+    /** Başlık + konum listesini toplu çevirir. Girdi/çıktı: [{"i":0,"t":"title","l":"location"}] */
+    public JSONArray translateHeaders(JSONArray items) throws Exception {
+        String sys = "Translate job titles (t) and locations (l) into natural Turkish. Return a JSON array with the same "
+                + "objects and the same \"i\" values: [{\"i\":0,\"t\":\"...\",\"l\":\"...\"}]. Keep company names, "
+                + "technology names and common English job terms that Turkish professionals also use (e.g. Frontend, DevOps) "
+                + "where natural. Translate \"Remote\" as \"Uzaktan\", \"Worldwide/Anywhere\" as \"Dünya geneli\". Empty stays empty.";
+        String out = generate(sys, new JSONArray().put(msg("user", items.toString())), true, 0.2);
+        out = out.trim();
+        int a = out.indexOf('['), b = out.lastIndexOf(']');
+        if (a >= 0 && b > a) out = out.substring(a, b + 1);
+        return new JSONArray(out);
+    }
+}
