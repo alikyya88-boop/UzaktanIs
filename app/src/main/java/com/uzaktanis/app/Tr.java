@@ -21,31 +21,54 @@ public class Tr {
         ModelUnavailable(String m, Throwable c) { super(m, c); }
     }
 
-    public interface Progress { void on(int done, int total); }
+    public interface Progress { void on(int done, int total, String partial); }
 
     private static final Map<String, Translator> clients = new HashMap<>();
-    private static final Set<String> ready = new HashSet<>();
+    private static final Set<String> ready = java.util.Collections.synchronizedSet(new HashSet<>());
+    private static final Map<String, Object> locks = new HashMap<>();
     private static final Map<String, String> locCache = new HashMap<>();
+    private static final Object LID_LOCK = new Object();
     private static LanguageIdentifier lid;
 
-    private static synchronized Translator client(String src) {
-        Translator t = clients.get(src);
-        if (t == null) {
-            t = Translation.getClient(new TranslatorOptions.Builder()
-                    .setSourceLanguage(src).setTargetLanguage(TranslateLanguage.TURKISH).build());
-            clients.put(src, t);
+    private static Translator client(String src) {
+        synchronized (clients) {
+            Translator t = clients.get(src);
+            if (t == null) {
+                t = Translation.getClient(new TranslatorOptions.Builder()
+                        .setSourceLanguage(src).setTargetLanguage(TranslateLanguage.TURKISH).build());
+                clients.put(src, t);
+            }
+            return t;
         }
-        return t;
     }
 
-    public static synchronized void ensure(String src) throws ModelUnavailable {
+    private static Object lockFor(String src) {
+        synchronized (locks) {
+            Object o = locks.get(src);
+            if (o == null) {
+                o = new Object();
+                locks.put(src, o);
+            }
+            return o;
+        }
+    }
+
+    public static boolean isReady(String src) {
+        return src == null || "tr".equals(src) || "x".equals(src) || ready.contains(src);
+    }
+
+    /** Dil modelini indirir. Her dilin kendi kilidi var: bir dilin indirmesi diğerlerini bekletmez. */
+    public static void ensure(String src) throws ModelUnavailable {
         if (ready.contains(src)) return;
-        try {
-            Tasks.await(client(src).downloadModelIfNeeded(new DownloadConditions.Builder().build()),
-                    15, TimeUnit.MINUTES);
-            ready.add(src);
-        } catch (Exception e) {
-            throw new ModelUnavailable("Çeviri modeli indirilemedi (" + src + "). İnternet bağlantını kontrol et.", e);
+        synchronized (lockFor(src)) {
+            if (ready.contains(src)) return;
+            try {
+                Tasks.await(client(src).downloadModelIfNeeded(new DownloadConditions.Builder().build()),
+                        5, TimeUnit.MINUTES);
+                ready.add(src);
+            } catch (Exception e) {
+                throw new ModelUnavailable("Çeviri modeli indirilemedi (" + src + "). İnternet bağlantını kontrol edip tekrar dene.", e);
+            }
         }
     }
 
@@ -53,10 +76,12 @@ public class Tr {
     public static String detect(String text) {
         String code = "en";
         try {
-            synchronized (Tr.class) {
+            LanguageIdentifier l;
+            synchronized (LID_LOCK) {
                 if (lid == null) lid = LanguageIdentification.getClient();
+                l = lid;
             }
-            String c = Tasks.await(lid.identifyLanguage(text), 30, TimeUnit.SECONDS);
+            String c = Tasks.await(l.identifyLanguage(text), 30, TimeUnit.SECONDS);
             if (c != null && !"und".equals(c)) code = c;
         } catch (Exception ignored) { }
         if ("tr".equals(code)) return "tr";
@@ -67,7 +92,7 @@ public class Tr {
     public static String translate(String text, String src) throws Exception {
         if (text == null || text.trim().isEmpty() || src == null || "tr".equals(src) || "x".equals(src)) return text;
         ensure(src);
-        return Tasks.await(client(src).translate(text), 2, TimeUnit.MINUTES);
+        return Tasks.await(client(src).translate(text), 60, TimeUnit.SECONDS);
     }
 
     /** Başlık + konum çevirisi (liste için). */
@@ -95,7 +120,7 @@ public class Tr {
         java.util.List<String> chunks = new java.util.ArrayList<>();
         StringBuilder cur = new StringBuilder();
         for (String p : paras) {
-            if (cur.length() + p.length() > 1200 && cur.length() > 0) {
+            if (cur.length() + p.length() > 700 && cur.length() > 0) {
                 chunks.add(cur.toString());
                 cur.setLength(0);
             }
@@ -105,9 +130,9 @@ public class Tr {
         if (cur.length() > 0) chunks.add(cur.toString());
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < chunks.size(); i++) {
-            if (pr != null) pr.on(i, chunks.size());
             if (out.length() > 0) out.append('\n');
             out.append(translateKeepBlank(chunks.get(i), src));
+            if (pr != null) pr.on(i + 1, chunks.size(), out.toString());
         }
         return out.toString();
     }

@@ -15,11 +15,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class DetailActivity extends Activity {
-    private static final ExecutorService BG = Executors.newSingleThreadExecutor();
+    private static final ExecutorService BG = Executors.newCachedThreadPool();
 
     Job j;
     TextView desc;
-    Button toggle;
+    Button toggle, retry;
     String plain = "";
     String translated;
     boolean showTr = true;
@@ -28,6 +28,7 @@ public class DetailActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Engine.detailOpen++;
         getWindow().setStatusBarColor(Ui.BG);
         String key = getIntent().getStringExtra("key");
         j = key == null ? null : Db.get(this).get(key);
@@ -116,6 +117,14 @@ public class DetailActivity extends Activity {
         });
         col.addView(Ui.text(c, "İlan açıklaması", 17, Ui.TEXT, true), Ui.matchWrap(c, 18));
         col.addView(toggle, Ui.matchWrap(c, 8));
+        retry = Ui.button(c, "⟳ Çeviriyi tekrar dene", Ui.AMBER);
+        retry.setVisibility(android.view.View.GONE);
+        retry.setOnClickListener(v -> {
+            retry.setVisibility(android.view.View.GONE);
+            desc.setText("Açıklama Türkçeye çevriliyor…\n\n" + plain);
+            translateDesc();
+        });
+        col.addView(retry, Ui.matchWrap(c, 8));
         desc = Ui.text(c, "", 15, Ui.TEXT, false);
         desc.setTextIsSelectable(true);
         col.addView(desc, Ui.matchWrap(c, 8));
@@ -209,16 +218,27 @@ public class DetailActivity extends Activity {
                 String lang = known;
                 if (lang == null) {
                     String sample = text.length() > 600 ? text.substring(0, 600) : text;
-                    lang = Tr.detect(sample);
+                    lang = Tr.detect(j.title + ". " + sample);
                 }
                 final String fl = lang;
-                if ("x".equals(lang)) {
-                    runOnUiThread(() -> { if (alive) desc.setText("(Bu dil çevrilemiyor, orijinal metin)\n\n" + text); });
+                if ("x".equals(lang) || "tr".equals(lang)) {
+                    Db.get(app).saveDesc(key, text, fl);
+                    runOnUiThread(() -> {
+                        if (!alive) return;
+                        translated = text;
+                        showDesc();
+                    });
                     return;
                 }
-                String tr = Tr.longText(text, lang, (done, total) -> runOnUiThread(() -> {
-                    if (alive && translated == null)
-                        desc.setText("Açıklama Türkçeye çevriliyor… (" + (done + 1) + "/" + total + ")\n\n" + text);
+                if (!Tr.isReady(lang)) {
+                    runOnUiThread(() -> {
+                        if (alive && translated == null)
+                            desc.setText("Bu dilin çeviri modeli indiriliyor (~30 MB, sadece bir kez)…\n\n" + text);
+                    });
+                }
+                String tr = Tr.longText(text, lang, (done, total, partial) -> runOnUiThread(() -> {
+                    if (alive && translated == null && done < total)
+                        desc.setText(partial + "\n\n⏳ Çeviri sürüyor (" + done + "/" + total + ")…");
                 }));
                 Db.get(app).saveDesc(key, tr, fl);
                 runOnUiThread(() -> {
@@ -229,7 +249,9 @@ public class DetailActivity extends Activity {
             } catch (Exception e) {
                 final String msg = e.getMessage();
                 runOnUiThread(() -> {
-                    if (alive) desc.setText("Çeviri yapılamadı: " + msg + "\n\n" + text);
+                    if (!alive) return;
+                    desc.setText("Çeviri yapılamadı: " + msg + "\n\nOrijinal metin:\n\n" + text);
+                    retry.setVisibility(android.view.View.VISIBLE);
                 });
             }
         });
@@ -237,6 +259,7 @@ public class DetailActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (alive) Engine.detailOpen = Math.max(0, Engine.detailOpen - 1);
         alive = false;
         super.onDestroy();
     }

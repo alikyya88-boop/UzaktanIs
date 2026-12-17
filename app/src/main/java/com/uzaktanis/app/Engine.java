@@ -21,6 +21,8 @@ public class Engine {
     public static volatile Listener listener;
     private static final ExecutorService FETCH = Executors.newSingleThreadExecutor();
     private static final ExecutorService TRANSLATE = Executors.newSingleThreadExecutor();
+    /** İlan detayı açıkken arka plan başlık çevirisi durur: önce senin açtığın ilan çevrilir. */
+    public static volatile int detailOpen = 0;
     public static final AtomicBoolean refreshing = new AtomicBoolean(false);
     private static final AtomicBoolean translating = new AtomicBoolean(false);
 
@@ -163,6 +165,11 @@ public class Engine {
                     List<Job> batch = db.untranslated(25);
                     if (batch.isEmpty()) break;
                     for (Job j : batch) {
+                        int waited = 0;
+                        while (detailOpen > 0 && waited < 600) {
+                            Thread.sleep(500);
+                            waited++;
+                        }
                         try {
                             Tr.header(j);
                         } catch (Tr.ModelUnavailable mu) {
