@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** Tek bir iş ilanı. */
 public class Job {
-    public String key, dupKey, source, title, company, location, jobType, salary, url, descHtml;
+    public String key, dupKey, source, title, company, location, jobType, salary, url, applyUrl = "", descHtml;
     public long pubTs, addedTs, appliedTs;
     public int status;
     public String titleTr, locTr, descTr, lang;

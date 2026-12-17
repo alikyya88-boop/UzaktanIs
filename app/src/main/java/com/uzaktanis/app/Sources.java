@@ -90,8 +90,10 @@ public class Sources {
             if (ts == 0) ts = Util.iso(s(x, "date"));
             if (ts < cut) continue;
             String sal = Util.salary(x.optDouble("salary_min", 0), x.optDouble("salary_max", 0), "USD", "year");
-            out.add(Job.make("remoteok", s(x, "id"), s(x, "position"), s(x, "company"),
-                    s(x, "location"), "", sal, s(x, "url"), s(x, "description"), ts));
+            Job j = Job.make("remoteok", s(x, "id"), s(x, "position"), s(x, "company"),
+                    s(x, "location"), "", sal, s(x, "url"), s(x, "description"), ts);
+            j.applyUrl = s(x, "apply_url");
+            out.add(j);
         }
         return out;
     }
@@ -210,10 +212,12 @@ public class Sources {
                 if (loc.isEmpty()) loc = "Worldwide";
                 String sal = Util.salary(x.optDouble("minSalary", 0), x.optDouble("maxSalary", 0),
                         s(x, "currency"), s(x, "salaryPeriod"));
-                String url = s(x, "applicationLink");
-                if (url.isEmpty()) url = s(x, "guid");
-                out.add(Job.make("himalayas", s(x, "guid"), s(x, "title"), s(x, "companyName"),
-                        loc, s(x, "employmentType"), sal, url, s(x, "description"), ts));
+                String url = s(x, "guid");
+                if (url.isEmpty()) url = s(x, "applicationLink");
+                Job j = Job.make("himalayas", s(x, "guid"), s(x, "title"), s(x, "companyName"),
+                        loc, s(x, "employmentType"), sal, url, s(x, "description"), ts);
+                j.applyUrl = s(x, "applicationLink");
+                out.add(j);
             }
             cursor = s(o, "nextCursor");
             if (cursor.isEmpty() || oldest < cut) break;

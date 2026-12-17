@@ -44,6 +44,11 @@ public class MainActivity extends Activity implements Engine.Listener {
         LinearLayout head = Ui.row(c);
         TextView title = Ui.text(c, "Uzaktan İş", 24, Ui.TEXT, true);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        Button more = Ui.button(c, "🌐", Ui.CARD);
+        more.setOnClickListener(v -> otherSites());
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+        mlp.rightMargin = Ui.dp(c, 6);
+        head.addView(more, mlp);
         refreshBtn = Ui.button(c, "⟳ Yenile", Ui.ACCENT);
         refreshBtn.setOnClickListener(v -> startRefresh());
         head.addView(refreshBtn);
@@ -108,6 +113,31 @@ public class MainActivity extends Activity implements Engine.Listener {
     protected void onDestroy() {
         if (Engine.listener == this) Engine.listener = null;
         super.onDestroy();
+    }
+
+    /** Otomatik okunamayan büyük siteler: hazır filtreli aramayı tarayıcıda açar. */
+    void otherSites() {
+        final String[] names = {
+                "Google İş Arama – Türkiye uzaktan (Kariyer.net vb. dahil)",
+                "LinkedIn – Türkiye, uzaktan, son 15 gün",
+                "LinkedIn – Dünya geneli, uzaktan, son 15 gün",
+                "Indeed Türkiye – uzaktan, son 14 gün"};
+        final String[] urls = {
+                "https://www.google.com/search?q=" + android.net.Uri.encode("uzaktan iş ilanları") + "&ibp=htl;jobs",
+                "https://www.linkedin.com/jobs/search/?location=T%C3%BCrkiye&f_WT=2&f_TPR=r1296000",
+                "https://www.linkedin.com/jobs/search/?location=Worldwide&f_WT=2&f_TPR=r1296000",
+                "https://tr.indeed.com/jobs?q=uzaktan&l=&fromage=14"};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Diğer siteler (tarayıcıda açılır)")
+                .setItems(names, (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(urls[w])));
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Açılamadı", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Kapat", null)
+                .show();
     }
 
     void startRefresh() {
@@ -254,6 +284,10 @@ public class MainActivity extends Activity implements Engine.Listener {
             if (!loc.isEmpty()) m.append("📍 ").append(loc).append('\n');
             if (!j.salary.isEmpty()) m.append("💰 ").append(j.salary).append('\n');
             m.append("🕒 ").append(Util.ago(j.pubTs)).append(" · ").append(Util.sourceName(j.source));
+            if (st == Db.NEW) {
+                long left = 30 - (System.currentTimeMillis() - j.addedTs) / Db.DAY;
+                m.append("\n⏳ İşlem yapmazsan ").append(Math.max(left, 0)).append(" gün sonra silinir");
+            }
             if (st == Db.APPLIED) m.append("\n✅ Başvuru: ").append(Util.date(j.appliedTs));
             meta.setText(m.toString());
 

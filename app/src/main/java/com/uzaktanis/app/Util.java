@@ -98,6 +98,38 @@ public class Util {
         return s;
     }
 
+    /** İlan metnindeki bağlantıları (şirket sitesi, başvuru formu, e-posta) bulur. */
+    public static java.util.List<String> links(String html, String skipHost) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        if (html == null) return new java.util.ArrayList<>(out);
+        String s = html.replace("&amp;", "&").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">");
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?i)(https?://[^\\s\"'<>()]+|mailto:[^\\s\"'<>()]+|[\\w.+-]+@[\\w-]+\\.[\\w.]+)")
+                .matcher(s);
+        while (m.find() && out.size() < 8) {
+            String u = m.group(1).replaceAll("[.,;:]+$", "");
+            String low = u.toLowerCase(Locale.ROOT);
+            if (low.matches(".*\\.(png|jpe?g|gif|webp|svg)(\\?.*)?$")) continue;
+            if (low.contains("facebook.com") || low.contains("twitter.com") || low.contains("x.com/")
+                    || low.contains("instagram.com") || low.contains("utm_source=remoteok")) continue;
+            if (skipHost != null && !skipHost.isEmpty() && low.contains(skipHost)) continue;
+            if (low.startsWith("mailto:")) u = u.substring(7);
+            out.add(u);
+        }
+        return new java.util.ArrayList<>(out);
+    }
+
+    public static String host(String url) {
+        try {
+            String h = android.net.Uri.parse(url).getHost();
+            if (h == null) return "";
+            h = h.toLowerCase(Locale.ROOT);
+            return h.startsWith("www.") ? h.substring(4) : h;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     public static String sourceName(String src) {
         if (src == null) return "";
         switch (src) {

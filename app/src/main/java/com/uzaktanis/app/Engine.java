@@ -90,10 +90,11 @@ public class Engine {
         pool.shutdownNow();
 
         Db db = Db.get(app);
+        int removed = db.cleanup();
         int added = db.insertAll(all, now);
-        db.cleanup();
         p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0)).apply();
         String m = added + " yeni ilan eklendi";
+        if (removed > 0) m += " · 1 aydır bekleyen " + removed + " ilan silindi";
         if (!failed.isEmpty()) m += " · Ulaşılamadı: " + android.text.TextUtils.join(", ", failed);
         return m;
     }

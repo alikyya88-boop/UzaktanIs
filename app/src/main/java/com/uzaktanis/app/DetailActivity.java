@@ -87,24 +87,35 @@ public class DetailActivity extends Activity {
         }
         col.addView(row, Ui.matchWrap(c, 14));
 
-        Button openBtn = Ui.button(c, "🔗 İlanı aç / Başvur", Ui.ACCENT);
-        openBtn.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(j.url)));
-            } catch (Exception e) {
-                Toast.makeText(this, "Bağlantı açılamadı", Toast.LENGTH_SHORT).show();
-            }
-        });
-        col.addView(openBtn, Ui.matchWrap(c, 10));
+        // Başvuru bağlantıları
+        col.addView(Ui.text(c, "Başvuru", 17, Ui.TEXT, true), Ui.matchWrap(c, 18));
+        addLink(col, "🔗 İlanı aç (" + Util.sourceName(j.source) + ")", Ui.ACCENT, j.url);
+        if (!j.applyUrl.isEmpty() && !j.applyUrl.equals(j.url)) {
+            addLink(col, "📝 Başvuru sayfasına git", Ui.GREEN, j.applyUrl);
+        }
+        if (!j.company.isEmpty()) {
+            addLink(col, "🏢 " + j.company + " kariyer sayfasını ara", Ui.CARD,
+                    "https://www.google.com/search?q=" + Uri.encode(j.company + " careers jobs"));
+        }
+        java.util.List<String> found = Util.links(j.descHtml, Util.host(j.url));
+        if (!found.isEmpty()) {
+            col.addView(Ui.text(c, "İlan içindeki bağlantılar (şirket sitesi / başvuru e-postası):", 13, Ui.MUTED, false),
+                    Ui.matchWrap(c, 12));
+            TextView lt = Ui.text(c, android.text.TextUtils.join("\n\n", found), 14, Ui.ACCENT, false);
+            lt.setAutoLinkMask(android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.EMAIL_ADDRESSES);
+            lt.setLinkTextColor(Ui.ACCENT);
+            lt.setText(android.text.TextUtils.join("\n\n", found));
+            lt.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+            col.addView(lt, Ui.matchWrap(c, 6));
+        }
 
         toggle = Ui.button(c, "Orijinal metni göster", Ui.CARD);
         toggle.setOnClickListener(v -> {
             showTr = !showTr;
             showDesc();
         });
-        col.addView(toggle, Ui.matchWrap(c, 10));
-
         col.addView(Ui.text(c, "İlan açıklaması", 17, Ui.TEXT, true), Ui.matchWrap(c, 18));
+        col.addView(toggle, Ui.matchWrap(c, 8));
         desc = Ui.text(c, "", 15, Ui.TEXT, false);
         desc.setTextIsSelectable(true);
         col.addView(desc, Ui.matchWrap(c, 8));
@@ -141,6 +152,18 @@ public class DetailActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
         if (row.getChildCount() > 0) lp.leftMargin = Ui.dp(this, 8);
         row.addView(b, lp);
+    }
+
+    void addLink(LinearLayout col, String text, int color, String url) {
+        Button b = Ui.button(this, text, color);
+        b.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception e) {
+                Toast.makeText(this, "Bağlantı açılamadı", Toast.LENGTH_SHORT).show();
+            }
+        });
+        col.addView(b, Ui.matchWrap(this, 8));
     }
 
     void showDesc() {

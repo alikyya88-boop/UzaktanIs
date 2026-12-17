@@ -29,14 +29,20 @@ public class Db extends SQLiteOpenHelper {
         super(c, "jobs.db", null, 1);
     }
 
+    /** İlan yayın tarihi sınırı: son 15 gün. */
     public static long cutoff() {
         return System.currentTimeMillis() - 15 * DAY;
+    }
+
+    /** "Yeni" bölümünde işlem yapılmayan ilan 1 ay sonra silinir. */
+    public static long newExpiry() {
+        return System.currentTimeMillis() - 30 * DAY;
     }
 
     @Override
     public void onCreate(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE jobs (key TEXT PRIMARY KEY, dupkey TEXT, source TEXT, title TEXT, "
-                + "company TEXT, location TEXT, jobtype TEXT, salary TEXT, url TEXT, desc_html TEXT, "
+                + "company TEXT, location TEXT, jobtype TEXT, salary TEXT, url TEXT, apply_url TEXT, desc_html TEXT, "
                 + "pub_ts INTEGER, added_ts INTEGER, status INTEGER DEFAULT 0, status_ts INTEGER DEFAULT 0, "
                 + "applied_ts INTEGER DEFAULT 0, title_tr TEXT, loc_tr TEXT, desc_tr TEXT, lang TEXT)");
         d.execSQL("CREATE UNIQUE INDEX idx_dup ON jobs(dupkey)");
@@ -64,6 +70,7 @@ public class Db extends SQLiteOpenHelper {
                 v.put("jobtype", j.jobType);
                 v.put("salary", j.salary);
                 v.put("url", j.url);
+                v.put("apply_url", j.applyUrl);
                 v.put("desc_html", j.descHtml);
                 v.put("pub_ts", j.pubTs);
                 v.put("added_ts", now);
@@ -77,15 +84,21 @@ public class Db extends SQLiteOpenHelper {
         return (int) (DatabaseUtils.queryNumEntries(d, "jobs") - before);
     }
 
-    /** 15 günü geçmiş, karar verilmemiş/elenmiş ilanların uzun metnini sil (anahtar kalır). */
-    public void cleanup() {
-        getWritableDatabase().execSQL(
-                "UPDATE jobs SET desc_html=NULL, desc_tr=NULL WHERE status IN (0,2) AND pub_ts<? AND desc_html IS NOT NULL",
-                new Object[]{cutoff()});
+    /**
+     * "Yeni" bölümünde 1 aydır duran (favori/elendi/başvuru yapılmamış) ilanları siler.
+     * Silinen ilan tekrar gelmez: yayın tarihi artık 15 günden eski olduğu için toplanmaz.
+     * Elenenlerin uzun metni de yer kaplamasın diye temizlenir.
+     */
+    public int cleanup() {
+        SQLiteDatabase d = getWritableDatabase();
+        int n = d.delete("jobs", "status=0 AND added_ts<?", new String[]{String.valueOf(newExpiry())});
+        d.execSQL("UPDATE jobs SET desc_html=NULL, desc_tr=NULL WHERE status=2 AND status_ts<? AND desc_html IS NOT NULL",
+                new Object[]{newExpiry()});
+        return n;
     }
 
     private static final String[] LIGHT = {"key", "source", "title", "company", "location", "jobtype",
-            "salary", "url", "pub_ts", "added_ts", "status", "applied_ts", "title_tr", "loc_tr", "lang"};
+            "salary", "url", "apply_url", "pub_ts", "added_ts", "status", "applied_ts", "title_tr", "loc_tr", "lang"};
 
     public List<Job> list(int status) {
         String where;
@@ -94,8 +107,8 @@ public class Db extends SQLiteOpenHelper {
         String limit = null;
         switch (status) {
             case NEW:
-                where = "status=0 AND pub_ts>=?";
-                args = new String[]{String.valueOf(cutoff())};
+                where = "status=0 AND added_ts>=?";
+                args = new String[]{String.valueOf(newExpiry())};
                 order = "pub_ts DESC";
                 break;
             case FAV:
@@ -123,9 +136,9 @@ public class Db extends SQLiteOpenHelper {
 
     public int[] counts() {
         SQLiteDatabase d = getReadableDatabase();
-        String cut = String.valueOf(cutoff());
+        String cut = String.valueOf(newExpiry());
         return new int[]{
-                (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=0 AND pub_ts>=?", new String[]{cut}),
+                (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=0 AND added_ts>=?", new String[]{cut}),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=1"),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=3"),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=2")};
@@ -140,18 +153,18 @@ public class Db extends SQLiteOpenHelper {
         }
     }
 
-    private static final String UNTR = "title_tr IS NULL AND status!=2 AND pub_ts>=?";
+    private static final String UNTR = "title_tr IS NULL AND status!=2 AND added_ts>=?";
 
     public int countUntranslated() {
         return (int) DatabaseUtils.queryNumEntries(getReadableDatabase(), "jobs", UNTR,
-                new String[]{String.valueOf(cutoff())});
+                new String[]{String.valueOf(newExpiry())});
     }
 
     public List<Job> untranslated(int n) {
         List<Job> out = new ArrayList<>();
         Cursor c = getReadableDatabase().query("jobs",
                 new String[]{"key", "title", "location", "desc_html"}, UNTR,
-                new String[]{String.valueOf(cutoff())}, null, null, "pub_ts DESC", String.valueOf(n));
+                new String[]{String.valueOf(newExpiry())}, null, null, "pub_ts DESC", String.valueOf(n));
         try {
             while (c.moveToNext()) out.add(read(c));
         } finally {
@@ -204,6 +217,7 @@ public class Db extends SQLiteOpenHelper {
         j.jobType = nz(s(c, "jobtype"));
         j.salary = nz(s(c, "salary"));
         j.url = nz(s(c, "url"));
+        j.applyUrl = nz(s(c, "apply_url"));
         j.descHtml = s(c, "desc_html");
         j.pubTs = l(c, "pub_ts");
         j.addedTs = l(c, "added_ts");
