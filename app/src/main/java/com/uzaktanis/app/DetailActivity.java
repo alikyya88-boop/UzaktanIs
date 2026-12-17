@@ -1,0 +1,197 @@
+package com.uzaktanis.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class DetailActivity extends Activity {
+    private static final ExecutorService BG = Executors.newSingleThreadExecutor();
+
+    Job j;
+    TextView desc;
+    Button toggle;
+    String plain = "";
+    String translated;
+    boolean showTr = true;
+    volatile boolean alive = true;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(Ui.BG);
+        String key = getIntent().getStringExtra("key");
+        j = key == null ? null : Db.get(this).get(key);
+        if (j == null) {
+            finish();
+            return;
+        }
+        Context c = this;
+        ScrollView sv = new ScrollView(c);
+        sv.setBackgroundColor(Ui.BG);
+        LinearLayout col = Ui.column(c);
+        int p = Ui.dp(c, 16);
+        col.setPadding(p, p, p, p * 2);
+        sv.addView(col);
+
+        col.addView(Ui.text(c, Util.sourceName(j.source) + " · " + Util.ago(j.pubTs) + " (" + Util.date(j.pubTs) + ")",
+                13, Ui.MUTED, false));
+        col.addView(Ui.text(c, j.shownTitle(), 22, Ui.TEXT, true), Ui.matchWrap(c, 6));
+        if (j.titleTr != null && !j.titleTr.equals(j.title)) {
+            col.addView(Ui.text(c, j.title, 14, Ui.MUTED, false), Ui.matchWrap(c, 2));
+        }
+        StringBuilder m = new StringBuilder();
+        if (!j.company.isEmpty()) m.append("🏢 ").append(j.company).append('\n');
+        if (!j.shownLocation().isEmpty()) {
+            m.append("📍 ").append(j.shownLocation());
+            if (j.locTr != null && !j.locTr.equals(j.location)) m.append("  (").append(j.location).append(')');
+            m.append('\n');
+        }
+        if (!j.jobType.isEmpty()) m.append("💼 ").append(j.jobType).append('\n');
+        if (!j.salary.isEmpty()) m.append("💰 ").append(j.salary).append('\n');
+        String st;
+        switch (j.status) {
+            case Db.FAV: st = "⭐ Favorilerde"; break;
+            case Db.APPLIED: st = "✅ Başvuruldu: " + Util.date(j.appliedTs); break;
+            case Db.REJECTED: st = "✖ Elendi"; break;
+            default: st = "Yeni ilan";
+        }
+        m.append("Durum: ").append(st);
+        col.addView(Ui.text(c, m.toString(), 15, Ui.TEXT, false), Ui.matchWrap(c, 12));
+
+        // Durum butonları
+        LinearLayout row = Ui.row(c);
+        switch (j.status) {
+            case Db.NEW:
+                addAction(row, "⭐ Favori", Ui.AMBER, Db.FAV);
+                addAction(row, "✖ Ele", Ui.RED, Db.REJECTED);
+                break;
+            case Db.FAV:
+                addAction(row, "✅ Başvurdum", Ui.GREEN, Db.APPLIED);
+                addAction(row, "✖ Ele", Ui.RED, Db.REJECTED);
+                break;
+            case Db.APPLIED:
+                addAction(row, "↩ Favorilere geri al", Ui.MUTED, Db.FAV);
+                break;
+            default:
+                addAction(row, "↩ Geri al", Ui.MUTED, Db.NEW);
+        }
+        col.addView(row, Ui.matchWrap(c, 14));
+
+        Button openBtn = Ui.button(c, "🔗 İlanı aç / Başvur", Ui.ACCENT);
+        openBtn.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(j.url)));
+            } catch (Exception e) {
+                Toast.makeText(this, "Bağlantı açılamadı", Toast.LENGTH_SHORT).show();
+            }
+        });
+        col.addView(openBtn, Ui.matchWrap(c, 10));
+
+        toggle = Ui.button(c, "Orijinal metni göster", Ui.CARD);
+        toggle.setOnClickListener(v -> {
+            showTr = !showTr;
+            showDesc();
+        });
+        col.addView(toggle, Ui.matchWrap(c, 10));
+
+        col.addView(Ui.text(c, "İlan açıklaması", 17, Ui.TEXT, true), Ui.matchWrap(c, 18));
+        desc = Ui.text(c, "", 15, Ui.TEXT, false);
+        desc.setTextIsSelectable(true);
+        col.addView(desc, Ui.matchWrap(c, 8));
+
+        setContentView(sv);
+
+        plain = Util.plain(j.descHtml);
+        translated = j.descTr;
+        if (plain.isEmpty()) {
+            desc.setText("Bu kaynak açıklama vermemiş. Ayrıntılar için \"İlanı aç\" butonuna bas.");
+            toggle.setVisibility(android.view.View.GONE);
+        } else if (translated != null) {
+            showDesc();
+        } else {
+            desc.setText("Açıklama Türkçeye çevriliyor…\n\n" + plain);
+            translateDesc();
+        }
+    }
+
+    void addAction(LinearLayout row, String text, int color, int to) {
+        Button b = Ui.button(this, text, color);
+        b.setOnClickListener(v -> {
+            Db.get(this).setStatus(j.key, to);
+            String m;
+            switch (to) {
+                case Db.FAV: m = "⭐ Favorilere eklendi"; break;
+                case Db.APPLIED: m = "✅ Başvurulara taşındı"; break;
+                case Db.REJECTED: m = "✖ Elendi"; break;
+                default: m = "↩ Geri alındı";
+            }
+            Toast.makeText(this, m, Toast.LENGTH_SHORT).show();
+            finish();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        if (row.getChildCount() > 0) lp.leftMargin = Ui.dp(this, 8);
+        row.addView(b, lp);
+    }
+
+    void showDesc() {
+        if (showTr && translated != null) {
+            desc.setText(translated);
+            toggle.setText("Orijinal metni göster");
+        } else {
+            desc.setText(plain);
+            toggle.setText(translated != null ? "Türkçesini göster" : "Orijinal metin gösteriliyor");
+        }
+    }
+
+    void translateDesc() {
+        final String key = j.key;
+        final String text = plain;
+        final String known = j.lang;
+        final Context app = getApplicationContext();
+        BG.execute(() -> {
+            try {
+                String lang = known;
+                if (lang == null) {
+                    String sample = text.length() > 600 ? text.substring(0, 600) : text;
+                    lang = Tr.detect(sample);
+                }
+                final String fl = lang;
+                if ("x".equals(lang)) {
+                    runOnUiThread(() -> { if (alive) desc.setText("(Bu dil çevrilemiyor, orijinal metin)\n\n" + text); });
+                    return;
+                }
+                String tr = Tr.longText(text, lang, (done, total) -> runOnUiThread(() -> {
+                    if (alive && translated == null)
+                        desc.setText("Açıklama Türkçeye çevriliyor… (" + (done + 1) + "/" + total + ")\n\n" + text);
+                }));
+                Db.get(app).saveDesc(key, tr, fl);
+                runOnUiThread(() -> {
+                    if (!alive) return;
+                    translated = tr;
+                    showDesc();
+                });
+            } catch (Exception e) {
+                final String msg = e.getMessage();
+                runOnUiThread(() -> {
+                    if (alive) desc.setText("Çeviri yapılamadı: " + msg + "\n\n" + text);
+                });
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        alive = false;
+        super.onDestroy();
+    }
+}

@@ -1,0 +1,286 @@
+package com.uzaktanis.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends Activity implements Engine.Listener {
+    static final int[] TAB_STATUS = {Db.NEW, Db.FAV, Db.APPLIED, Db.REJECTED};
+    static final String[] TAB_NAME = {"Yeni", "Favoriler", "Başvurular", "Elendi"};
+
+    int tab = 0;
+    List<Job> items = new ArrayList<>();
+    Button[] tabs = new Button[4];
+    TextView status, empty;
+    Button refreshBtn;
+    ListView list;
+    Adapter adapter;
+    long batchStart;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(Ui.BG);
+        Context c = this;
+        LinearLayout root = Ui.column(c);
+        root.setBackgroundColor(Ui.BG);
+        int p = Ui.dp(c, 12);
+        root.setPadding(p, p, p, 0);
+
+        LinearLayout head = Ui.row(c);
+        TextView title = Ui.text(c, "Uzaktan İş", 24, Ui.TEXT, true);
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        refreshBtn = Ui.button(c, "⟳ Yenile", Ui.ACCENT);
+        refreshBtn.setOnClickListener(v -> startRefresh());
+        head.addView(refreshBtn);
+        root.addView(head);
+
+        status = Ui.text(c, "", 13, Ui.MUTED, false);
+        root.addView(status, Ui.matchWrap(c, 6));
+
+        LinearLayout tabRow = Ui.row(c);
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            Button t = Ui.button(c, TAB_NAME[i], Ui.CARD);
+            t.setTextSize(12);
+            t.setPadding(Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6));
+            t.setOnClickListener(v -> { tab = idx; reload(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) lp.leftMargin = Ui.dp(c, 4);
+            tabRow.addView(t, lp);
+            tabs[i] = t;
+        }
+        root.addView(tabRow, Ui.matchWrap(c, 10));
+
+        FrameLayout frame = new FrameLayout(c);
+        list = new ListView(c);
+        list.setDivider(null);
+        list.setBackgroundColor(Ui.BG);
+        list.setSelector(android.R.color.transparent);
+        adapter = new Adapter();
+        list.setAdapter(adapter);
+        empty = Ui.text(c, "", 15, Ui.MUTED, false);
+        empty.setGravity(Gravity.CENTER);
+        int ep = Ui.dp(c, 24);
+        empty.setPadding(ep, ep, ep, ep);
+        frame.addView(list, new FrameLayout.LayoutParams(-1, -1));
+        frame.addView(empty, new FrameLayout.LayoutParams(-1, -1));
+        list.setEmptyView(empty);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, 0, 1);
+        flp.topMargin = Ui.dp(c, 8);
+        root.addView(frame, flp);
+
+        setContentView(root);
+
+        Engine.listener = this;
+        long last = Engine.prefs(this).getLong("lastRefresh", 0);
+        if (System.currentTimeMillis() - last > 3 * 3600000L) {
+            startRefresh();
+        } else {
+            status.setText("Son yenileme: " + Util.ago(last) +" · yeni ilanlar için ⟳ Yenile");
+            Engine.translateTitles(this);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Engine.listener = this;
+        refreshBtn.setEnabled(!Engine.refreshing.get());
+        reload();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (Engine.listener == this) Engine.listener = null;
+        super.onDestroy();
+    }
+
+    void startRefresh() {
+        if (Engine.refresh(this)) {
+            refreshBtn.setEnabled(false);
+            status.setText("İlanlar toplanıyor…");
+        }
+    }
+
+    @Override
+    public void status(String msg, boolean reloadList, boolean refreshDone) {
+        runOnUiThread(() -> {
+            if (isFinishing()) return;
+            if (msg != null) status.setText(msg);
+            if (refreshDone) refreshBtn.setEnabled(true);
+            if (reloadList) reload();
+        });
+    }
+
+    void reload() {
+        batchStart = Engine.prefs(this).getLong("batchStart", 0);
+        items = Db.get(this).list(TAB_STATUS[tab]);
+        adapter.notifyDataSetChanged();
+        updateTabs();
+        switch (TAB_STATUS[tab]) {
+            case Db.NEW:
+                empty.setText(Engine.refreshing.get() ? "İlanlar toplanıyor…"
+                        : "Şu an karar vermediğin yeni ilan yok.\n⟳ Yenile ile yenilerini ara.");
+                break;
+            case Db.FAV:
+                empty.setText("Henüz favori yok.\nBeğendiğin ilanda ⭐ Favori'ye bas.");
+                break;
+            case Db.APPLIED:
+                empty.setText("Henüz başvuru yok.\nFavorilerde başvurduğun ilana ✅ Başvurdum de.");
+                break;
+            default:
+                empty.setText("Elenen ilan yok.");
+        }
+    }
+
+    void updateTabs() {
+        int[] n = Db.get(this).counts();
+        for (int i = 0; i < 4; i++) {
+            tabs[i].setText(TAB_NAME[i] + "\n" + n[i]);
+            tabs[i].setBackground(Ui.round(i == tab ? Ui.ACCENT : Ui.CARD, Ui.dp(this, 10)));
+        }
+    }
+
+    void move(Job j, int to) {
+        Db.get(this).setStatus(j.key, to);
+        items.remove(j);
+        adapter.notifyDataSetChanged();
+        updateTabs();
+        String m;
+        switch (to) {
+            case Db.FAV: m = "⭐ Favorilere eklendi"; break;
+            case Db.APPLIED: m = "✅ Başvurulara taşındı"; break;
+            case Db.REJECTED: m = "✖ Elendi"; break;
+            default: m = "↩ Yeni ilanlara geri alındı";
+        }
+        Toast.makeText(this, m, Toast.LENGTH_SHORT).show();
+    }
+
+    void open(Job j) {
+        Intent i = new Intent(this, DetailActivity.class);
+        i.putExtra("key", j.key);
+        startActivity(i);
+    }
+
+    class Adapter extends BaseAdapter {
+        @Override public int getCount() { return items.size(); }
+        @Override public Object getItem(int i) { return items.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override
+        public View getView(int pos, View cv, ViewGroup parent) {
+            Holder h;
+            if (cv == null) {
+                h = new Holder();
+                cv = h.build(MainActivity.this);
+                cv.setTag(h);
+            } else {
+                h = (Holder) cv.getTag();
+            }
+            h.bind(items.get(pos));
+            return cv;
+        }
+    }
+
+    class Holder {
+        TextView badge, title, orig, meta;
+        Button b1, b2;
+        Job job;
+
+        View build(Context c) {
+            LinearLayout outer = Ui.column(c);
+            outer.setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
+            LinearLayout card = Ui.column(c);
+            card.setBackground(Ui.round(Ui.CARD, Ui.dp(c, 14)));
+            int p = Ui.dp(c, 14);
+            card.setPadding(p, p, p, p);
+
+            badge = Ui.text(c, "YENİ", 11, Ui.GREEN, true);
+            card.addView(badge);
+            title = Ui.text(c, "", 17, Ui.TEXT, true);
+            card.addView(title);
+            orig = Ui.text(c, "", 12, Ui.MUTED, false);
+            card.addView(orig, Ui.matchWrap(c, 2));
+            meta = Ui.text(c, "", 13, Ui.MUTED, false);
+            card.addView(meta, Ui.matchWrap(c, 6));
+
+            LinearLayout btns = Ui.row(c);
+            b1 = Ui.button(c, "", Ui.AMBER);
+            b2 = Ui.button(c, "", Ui.RED);
+            b1.setTextSize(14);
+            b2.setTextSize(14);
+            LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, -2, 1);
+            LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, -2, 1);
+            l2.leftMargin = Ui.dp(c, 8);
+            btns.addView(b1, l1);
+            btns.addView(b2, l2);
+            card.addView(btns, Ui.matchWrap(c, 10));
+
+            card.setOnClickListener(v -> { if (job != null) open(job); });
+            b1.setOnClickListener(v -> { if (job != null) move(job, (Integer) b1.getTag()); });
+            b2.setOnClickListener(v -> { if (job != null) move(job, (Integer) b2.getTag()); });
+
+            outer.addView(card, new LinearLayout.LayoutParams(-1, -2));
+            return outer;
+        }
+
+        void bind(Job j) {
+            job = j;
+            int st = TAB_STATUS[tab];
+            badge.setVisibility(st == Db.NEW && batchStart > 0 && j.addedTs >= batchStart ? View.VISIBLE : View.GONE);
+            title.setText(j.shownTitle());
+            boolean translated = j.titleTr != null && !j.titleTr.equals(j.title);
+            orig.setText(j.titleTr == null ? "(çevriliyor…)" : j.title);
+            orig.setVisibility(translated || j.titleTr == null ? View.VISIBLE : View.GONE);
+
+            StringBuilder m = new StringBuilder();
+            if (!j.company.isEmpty()) m.append("🏢 ").append(j.company).append('\n');
+            String loc = j.shownLocation();
+            if (!loc.isEmpty()) m.append("📍 ").append(loc).append('\n');
+            if (!j.salary.isEmpty()) m.append("💰 ").append(j.salary).append('\n');
+            m.append("🕒 ").append(Util.ago(j.pubTs)).append(" · ").append(Util.sourceName(j.source));
+            if (st == Db.APPLIED) m.append("\n✅ Başvuru: ").append(Util.date(j.appliedTs));
+            meta.setText(m.toString());
+
+            switch (st) {
+                case Db.NEW:
+                    setBtn(b1, "⭐ Favori", Ui.AMBER, Db.FAV);
+                    setBtn(b2, "✖ Ele", Ui.RED, Db.REJECTED);
+                    break;
+                case Db.FAV:
+                    setBtn(b1, "✅ Başvurdum", Ui.GREEN, Db.APPLIED);
+                    setBtn(b2, "✖ Ele", Ui.RED, Db.REJECTED);
+                    break;
+                case Db.APPLIED:
+                    setBtn(b1, "↩ Favorilere geri al", Ui.MUTED, Db.FAV);
+                    b2.setVisibility(View.GONE);
+                    break;
+                default:
+                    setBtn(b1, "↩ Geri al", Ui.MUTED, Db.NEW);
+                    b2.setVisibility(View.GONE);
+            }
+        }
+
+        void setBtn(Button b, String text, int color, int to) {
+            b.setVisibility(View.VISIBLE);
+            b.setText(text);
+            b.setBackground(Ui.round(color, Ui.dp(MainActivity.this, 12)));
+            b.setTag(to);
+        }
+    }
+}

@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.uzaktanis.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.uzaktanis.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // Sabit imza: her derleme aynı anahtarla imzalanır, telefonda "Güncelle" çalışır
+    signingConfigs {
+        fixed {
+            storeFile file('uzaktanis.jks')
+            storePassword 'uzaktanis'
+            keyAlias 'uzaktanis'
+            keyPassword 'uzaktanis'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixed }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Telefonda çalışan ücretsiz çeviri (internet sadece dil modelini bir kez indirmek için)
+    implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'com.google.mlkit:language-id:17.0.6'
+    implementation 'com.google.android.gms:play-services-tasks:18.2.0'
+}
