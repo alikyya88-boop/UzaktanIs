@@ -134,7 +134,7 @@ public class Engine {
         String m = added + " yeni ilan eklendi · " + okSites + " site";
         if (companies > 0) m += " + " + okCompanies + " şirket tarandı";
         else m += " (şirket sayfaları Wi-Fi'da taranır)";
-        if (removed > 0) m += " · 1 aydır bekleyen " + removed + " ilan silindi";
+        if (removed > 0) m += " · " + removed + " eski ilan otomatik silindi";
         if (failed.size() > 4) m += " · " + failed.size() + " siteye şu an ulaşılamadı";
         else if (!failed.isEmpty()) m += " · Ulaşılamadı: " + android.text.TextUtils.join(", ", failed);
         return m;

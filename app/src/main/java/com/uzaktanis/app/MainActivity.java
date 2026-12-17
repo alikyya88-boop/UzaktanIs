@@ -106,6 +106,9 @@ public class MainActivity extends Activity implements Engine.Listener {
         super.onResume();
         Engine.listener = this;
         refreshBtn.setEnabled(!Engine.refreshing.get());
+        try {
+            Db.get(this).cleanup();
+        } catch (Exception ignored) { }
         reload();
     }
 
@@ -174,13 +177,13 @@ public class MainActivity extends Activity implements Engine.Listener {
                         : "Şu an karar vermediğin yeni ilan yok.\n⟳ Yenile ile yenilerini ara.");
                 break;
             case Db.FAV:
-                empty.setText("Henüz favori yok.\nBeğendiğin ilanda ⭐ Favori'ye bas.");
+                empty.setText("Henüz favori yok.\nBeğendiğin ilanda ⭐ Favori'ye bas.\nFavoriler 1 ay sonra otomatik silinir; başvurduğunda Başvurular'a taşı.");
                 break;
             case Db.APPLIED:
                 empty.setText("Henüz başvuru yok.\nFavorilerde başvurduğun ilana ✅ Başvurdum de.");
                 break;
             default:
-                empty.setText("Elenen ilan yok.");
+                empty.setText("Elenen ilan yok.\nElenen ilanlar 7 gün sonra otomatik silinir.");
         }
     }
 
@@ -290,9 +293,14 @@ public class MainActivity extends Activity implements Engine.Listener {
             if (!loc.isEmpty()) m.append("📍 ").append(loc).append('\n');
             if (!j.salary.isEmpty()) m.append("💰 ").append(j.salary).append('\n');
             m.append("🕒 ").append(Util.ago(j.pubTs)).append(" · ").append(Util.sourceName(j.source));
-            if (st == Db.NEW) {
-                long left = 30 - (System.currentTimeMillis() - j.addedTs) / Db.DAY;
-                m.append("\n⏳ İşlem yapmazsan ").append(Math.max(left, 0)).append(" gün sonra silinir");
+            long base = -1;
+            int days = 0;
+            if (st == Db.NEW) { base = j.addedTs; days = 30; }
+            else if (st == Db.FAV) { base = j.statusTs; days = 30; }
+            else if (st == Db.REJECTED) { base = j.statusTs; days = 7; }
+            if (base > 0) {
+                long left = days - (System.currentTimeMillis() - base) / Db.DAY;
+                m.append("\n⏳ ").append(left <= 0 ? "bugün silinecek" : left + " gün sonra otomatik silinir");
             }
             if (st == Db.APPLIED) m.append("\n✅ Başvuru: ").append(Util.date(j.appliedTs));
             meta.setText(m.toString());

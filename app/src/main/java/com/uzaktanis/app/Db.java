@@ -26,7 +26,7 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) {
-        super(c, "jobs.db", null, 1);
+        super(c, "jobs.db", null, 2);
     }
 
     /** İlan yayın tarihi sınırı: son 15 gün. */
@@ -47,19 +47,42 @@ public class Db extends SQLiteOpenHelper {
                 + "applied_ts INTEGER DEFAULT 0, title_tr TEXT, loc_tr TEXT, desc_tr TEXT, lang TEXT)");
         d.execSQL("CREATE UNIQUE INDEX idx_dup ON jobs(dupkey)");
         d.execSQL("CREATE INDEX idx_status ON jobs(status, pub_ts)");
+        createSeen(d);
+    }
+
+    /** Silinen ilanların izi: aynı ilan bir daha "yeni" olarak gelmesin. */
+    private static void createSeen(SQLiteDatabase d) {
+        d.execSQL("CREATE TABLE IF NOT EXISTS seen (key TEXT PRIMARY KEY, dupkey TEXT, ts INTEGER)");
+        d.execSQL("CREATE INDEX IF NOT EXISTS idx_seen_dup ON seen(dupkey)");
     }
 
     @Override
-    public void onUpgrade(SQLiteDatabase d, int o, int n) { }
+    public void onUpgrade(SQLiteDatabase d, int o, int n) {
+        if (o < 2) createSeen(d);
+    }
+
+    /** Favori: 1 ay, Elendi: 7 gün sonra silinir. */
+    public static long favExpiry() {
+        return System.currentTimeMillis() - 30 * DAY;
+    }
+
+    public static long rejectedExpiry() {
+        return System.currentTimeMillis() - 7 * DAY;
+    }
 
     /** Yeni ilanları ekler; daha önce görülenleri (aynı anahtar ya da aynı şirket+başlık) atlar. */
     public int insertAll(List<Job> jobs, long now) {
         SQLiteDatabase d = getWritableDatabase();
         long before = DatabaseUtils.queryNumEntries(d, "jobs");
+        android.database.sqlite.SQLiteStatement seenQ =
+                d.compileStatement("SELECT COUNT(*) FROM seen WHERE key=? OR dupkey=?");
         d.beginTransaction();
         try {
             for (Job j : jobs) {
                 if (j.title.isEmpty() || j.url.isEmpty()) continue;
+                seenQ.bindString(1, j.key);
+                seenQ.bindString(2, j.dupKey);
+                if (seenQ.simpleQueryForLong() > 0) continue;
                 ContentValues v = new ContentValues();
                 v.put("key", j.key);
                 v.put("dupkey", j.dupKey);
@@ -85,20 +108,31 @@ public class Db extends SQLiteOpenHelper {
     }
 
     /**
-     * "Yeni" bölümünde 1 aydır duran (favori/elendi/başvuru yapılmamış) ilanları siler.
-     * Silinen ilan tekrar gelmez: yayın tarihi artık 15 günden eski olduğu için toplanmaz.
-     * Elenenlerin uzun metni de yer kaplamasın diye temizlenir.
+     * Otomatik silme: Yeni 1 ay (eklendiği günden), Favori 1 ay (favoriye alındığı günden),
+     * Elendi 7 gün (elendiği günden). Başvurular hiç silinmez.
+     * Silinen ilanın anahtarı "seen" tablosunda kalır, böylece tekrar gelmez.
      */
     public int cleanup() {
         SQLiteDatabase d = getWritableDatabase();
-        int n = d.delete("jobs", "status=0 AND added_ts<?", new String[]{String.valueOf(newExpiry())});
-        d.execSQL("UPDATE jobs SET desc_html=NULL, desc_tr=NULL WHERE status=2 AND status_ts<? AND desc_html IS NOT NULL",
-                new Object[]{newExpiry()});
+        String where = "(status=0 AND added_ts<?) OR (status=1 AND status_ts<?) OR (status=2 AND status_ts<?)";
+        String[] args = {String.valueOf(newExpiry()), String.valueOf(favExpiry()), String.valueOf(rejectedExpiry())};
+        int n;
+        d.beginTransaction();
+        try {
+            d.execSQL("INSERT OR IGNORE INTO seen(key, dupkey, ts) SELECT key, dupkey, " + System.currentTimeMillis()
+                    + " FROM jobs WHERE " + where, args);
+            n = d.delete("jobs", where, args);
+            // 2 aydan eski izler gereksiz: o ilanlar zaten 15 gün sınırına takılıyor
+            d.delete("seen", "ts<?", new String[]{String.valueOf(System.currentTimeMillis() - 60 * DAY)});
+            d.setTransactionSuccessful();
+        } finally {
+            d.endTransaction();
+        }
         return n;
     }
 
     private static final String[] LIGHT = {"key", "source", "title", "company", "location", "jobtype",
-            "salary", "url", "apply_url", "pub_ts", "added_ts", "status", "applied_ts", "title_tr", "loc_tr", "lang"};
+            "salary", "url", "apply_url", "pub_ts", "added_ts", "status", "status_ts", "applied_ts", "title_tr", "loc_tr", "lang"};
 
     public List<Job> list(int status) {
         String where;
@@ -229,6 +263,7 @@ public class Db extends SQLiteOpenHelper {
         j.addedTs = l(c, "added_ts");
         j.status = (int) l(c, "status");
         j.appliedTs = l(c, "applied_ts");
+        j.statusTs = l(c, "status_ts");
         j.titleTr = s(c, "title_tr");
         j.locTr = s(c, "loc_tr");
         j.descTr = s(c, "desc_tr");
