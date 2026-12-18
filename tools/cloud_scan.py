@@ -441,8 +441,9 @@ def serpapi(state, stats):
     _keep_recent(store)
     seen = sp.setdefault("seen", {})
     for k in [k for k, t in seen.items() if t < NOW - 40 * 86400]: del seen[k]
-    if not key:
-        stats["SerpApi (Google Jobs)"] = {"skip": "SERPAPI_KEY eklenmedi (isteğe bağlı)"}; return list(store.values())
+    if not key or not os.environ.get("SERPAPI_ENABLE"):
+        # 19.12.2026 testi: Google Jobs Türkiye'yi desteklemiyor (gl=tr hata; uluslararası aramada TR ilanı yok) → kapalı
+        stats["SerpApi (Google Jobs)"] = {"skip": "kapalı: Google Jobs Türkiye ilanlarını vermiyor (test edildi)"}; return list(store.values())
     month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if sp.get("month") != month: sp.update({"month": month, "used": 0})
     if sp.get("v") != 3: sp.update({"v": 3, "last_day": None, "used": 0})  # ilk (hatalı) denemeyi sıfırla
