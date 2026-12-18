@@ -232,6 +232,33 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
+    /** Listede kalmış staj ilanlarını siler (izleri "seen"de kalır, tekrar gelmez). */
+    public int deleteInternships() {
+        SQLiteDatabase d = getWritableDatabase();
+        List<String> keys = new ArrayList<>();
+        Cursor c = d.query("jobs", new String[]{"key", "title", "jobtype"}, "status=0", null, null, null, null);
+        try {
+            while (c.moveToNext()) {
+                if (Job.isInternship(c.getString(1), c.getString(2))) keys.add(c.getString(0));
+            }
+        } finally {
+            c.close();
+        }
+        if (keys.isEmpty()) return 0;
+        d.beginTransaction();
+        try {
+            for (String k : keys) {
+                d.execSQL("INSERT OR IGNORE INTO seen(key, dupkey, ts) SELECT key, dupkey, ? FROM jobs WHERE key=?",
+                        new Object[]{System.currentTimeMillis(), k});
+                d.delete("jobs", "key=?", new String[]{k});
+            }
+            d.setTransactionSuccessful();
+        } finally {
+            d.endTransaction();
+        }
+        return keys.size();
+    }
+
     public void saveElig(String key, int elig, String note) {
         ContentValues v = new ContentValues();
         v.put("checked", 1);

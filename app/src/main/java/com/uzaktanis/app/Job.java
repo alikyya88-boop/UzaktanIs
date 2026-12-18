@@ -39,6 +39,17 @@ public class Job {
         return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
+    private static final java.util.regex.Pattern INTERN = java.util.regex.Pattern.compile(
+            "(?i)\\b(intern|interns|internship|internships|trainee|traineeship|apprentice|apprenticeship"
+                    + "|working student|werkstudent|praktikum|praktikant|stagiaire|pasant[ií]a|becario|est[aá]gio"
+                    + "|staj|stajyer|summer analyst|co-op)\\b");
+
+    /** Staj / çıraklık / öğrenci işi mi? (bu ilanlar hiç gösterilmez) */
+    public static boolean isInternship(String title, String jobType) {
+        String t = (title == null ? "" : title) + " " + (jobType == null ? "" : jobType);
+        return INTERN.matcher(t).find();
+    }
+
     public String shownTitle() {
         return (titleTr != null && !titleTr.isEmpty()) ? titleTr : title;
     }

@@ -136,6 +136,14 @@ public class Engine {
 
         Db db = Db.get(app);
         int removed = db.cleanup();
+        int interns = 0;
+        for (java.util.Iterator<Job> it = all.iterator(); it.hasNext(); ) {
+            Job j = it.next();
+            if (Job.isInternship(j.title, j.jobType)) {
+                it.remove();
+                interns++;
+            }
+        }
         post("Konum/ikamet şartları kontrol ediliyor…", false, false);
         for (Job j : all) {
             try {
@@ -149,6 +157,7 @@ public class Engine {
         p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0)).apply();
         String m = added + " yeni ilan eklendi";
         if (blocked > 0) m += " (" + blocked + " tanesi başka ülkede ikamet istediği için " + (onlyTR(app) ? "gizlendi)" : "işaretlendi)");
+        if (interns > 0) m += " · " + interns + " staj ilanı elendi";
         m += " · " + okSites + " site";
         if (companies > 0) m += " + " + okCompanies + " şirket tarandı";
         else m += " (şirket sayfaları Wi-Fi'da taranır)";
@@ -236,7 +245,7 @@ public class Engine {
     }
 
     static synchronized void classifyPendingNow(Db db) {
-        boolean any = false;
+        boolean any = db.deleteInternships() > 0;
         while (true) {
             List<Job> pend = db.pendingElig(200);
             if (pend.isEmpty()) break;
