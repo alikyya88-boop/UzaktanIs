@@ -571,3 +571,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+# SERPAPI_KEY eklendi 2026-12-19
