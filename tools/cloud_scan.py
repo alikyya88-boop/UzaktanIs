@@ -1,0 +1,332 @@
+"""Bulut tarayıcı: her gün GitHub'da çalışır.
+Bütün kaynakları + JSearch'ü (LinkedIn/Indeed/Glassdoor…) tarar, uygulamanın kurallarıyla süzer,
+sonucu data dalına jobs.json + REPORT.md + report.json olarak yazar. Telefon sadece jobs.json'u indirir."""
+import json, re, os, sys, time, hashlib, urllib.request, urllib.parse, concurrent.futures as cf
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
+sys.path.insert(0, os.path.dirname(__file__))
+from elig import classify, plain
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
+os.makedirs(OUT, exist_ok=True)
+UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36"
+NOW = time.time()
+CUT = NOW - 15 * 86400
+INTERN = re.compile(r"(?i)\b(intern|interns|internship|internships|trainee|traineeship|apprentice|apprenticeship|working student|werkstudent|praktikum|praktikant|stagiaire|pasant[ií]a|becario|est[aá]gio|staj|stajyer|summer analyst|co-op)\b")
+TRWORD = re.compile(r"(?i)turk|rkiye|istanbul|ankara|izmir")
+
+def get(u, headers=None, timeout=40):
+    h = {"User-Agent": UA, "Accept": "application/json, application/rss+xml, */*"}
+    if headers: h.update(headers)
+    with urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=timeout) as f:
+        return f.read().decode("utf-8", "replace")
+
+def iso(s):
+    if not s: return 0
+    s = str(s).strip().replace("Z", "+00:00")
+    s = re.sub(r"(T\d\d:\d\d:\d\d)\.\d+", r"\1", s)
+    try:
+        if "T" not in s and " " in s and ":" in s: s = s.replace(" ", "T", 1)
+        d = datetime.fromisoformat(s)
+        if d.tzinfo is None: d = d.replace(tzinfo=timezone.utc)
+        return d.timestamp()
+    except Exception:
+        return 0
+
+def ep(v):
+    try: v = float(v)
+    except Exception: return 0
+    return v / 1000 if v > 1e11 else v
+
+def looks_remote(t):
+    t = (t or "").lower()
+    r = any(k in t for k in ["remote", "anywhere", "uzaktan", "work from home", "home based", "home-based", "homeoffice", "home office", "fully distributed", "evden çalış"])
+    bad = any(k in t for k in ["hybrid", "hibrit", "on-site only", "onsite only", "no remote", "not remote"])
+    return r and not bad
+
+def sal(mn, mx, cur="", per=""):
+    try: mn = float(mn or 0); mx = float(mx or 0)
+    except Exception: return ""
+    if mn <= 0 and mx <= 0: return ""
+    s = f"{int(mn):,}" if mn > 0 else ""
+    if mx > 0 and mx != mn: s += ("–" if s else "") + f"{int(mx):,}"
+    return (s + (" " + cur if cur else "") + (f" ({per})" if per else "")).strip()
+
+def norm(s): return re.sub(r"[^\w]", "", (s or "").lower())
+
+def J(src, jid, title, company, loc, jt, salary, url, desc, ts, apply="", trhint=False):
+    return {"s": src, "id": str(jid or url), "t": (title or "").strip(), "c": (company or "").strip(),
+            "l": (loc or "").strip(), "jt": (jt or "").strip(), "sal": salary or "", "u": url or "",
+            "au": apply or "", "d": desc or "", "ts": int(ts * 1000), "tr": trhint}
+
+# ---------------- kaynaklar ----------------
+def remotive():
+    a = json.loads(get("https://remotive.com/api/remote-jobs"))["jobs"]
+    return [J("remotive", x["id"], x["title"], x["company_name"], x.get("candidate_required_location"), (x.get("job_type") or "").replace("_", " "),
+              x.get("salary"), x["url"], x.get("description"), iso(x.get("publication_date"))) for x in a if iso(x.get("publication_date")) >= CUT]
+def remoteok():
+    a = json.loads(get("https://remoteok.com/api"))
+    return [J("remoteok", x["id"], x.get("position"), x.get("company"), x.get("location"), "", sal(x.get("salary_min"), x.get("salary_max"), "USD", "yıllık"),
+              x.get("url"), x.get("description"), ep(x.get("epoch")), x.get("apply_url", "")) for x in a if isinstance(x, dict) and "position" in x and ep(x.get("epoch")) >= CUT]
+def jobicy():
+    out, cur = [], None
+    for _ in range(40):
+        u = "https://jobicy.com/api/v2/remote-jobs?count=100" + (f"&cursor={urllib.parse.quote(cur)}" if cur else "")
+        o = json.loads(get(u)); a = o.get("jobs") or []
+        if not a: break
+        old = min(iso(x.get("pubDate")) for x in a)
+        out += [J("jobicy", x["id"], x.get("jobTitle"), x.get("companyName"), x.get("jobGeo"), ", ".join(x.get("jobType") or []),
+                  sal(x.get("salaryMin"), x.get("salaryMax"), x.get("salaryCurrency"), x.get("salaryPeriod")), x.get("url"), x.get("jobDescription"),
+                  iso(x.get("pubDate"))) for x in a if iso(x.get("pubDate")) >= CUT]
+        cur = o.get("nextCursor")
+        if not cur or not o.get("hasMore") or old < CUT: break
+    return out
+def himalayas():
+    out, cur, prev = [], None, None
+    for _ in range(300):
+        u = "https://himalayas.app/jobs/api?limit=20" + (f"&cursor={urllib.parse.quote(str(cur))}" if cur else "")
+        o = None
+        for att in range(5):
+            try: o = json.loads(get(u)); break
+            except Exception as e:
+                if "429" in str(e) and att < 4: time.sleep(15 * (att + 1)); continue
+                if out: return out
+                raise
+        time.sleep(1.0)
+        a = o.get("jobs") or []
+        if not a or a[0].get("guid") == prev: break
+        prev = a[0].get("guid")
+        old = min(ep(x.get("pubDate")) for x in a)
+        for x in a:
+            ts = ep(x.get("pubDate"))
+            if ts < CUT: continue
+            loc = ", ".join(x.get("locationRestrictions") or []) or "Worldwide"
+            out.append(J("himalayas", x.get("guid"), x.get("title"), x.get("companyName"), loc, x.get("employmentType"),
+                         sal(x.get("minSalary"), x.get("maxSalary"), x.get("currency"), x.get("salaryPeriod")), x.get("guid"), x.get("description"), ts,
+                         x.get("applicationLink", "")))
+        cur = o.get("nextCursor")
+        if not cur or old < CUT: break
+    return out
+def arbeitnow():
+    out = []
+    for p in range(1, 9):
+        a = json.loads(get(f"https://www.arbeitnow.com/api/job-board-api?page={p}")).get("data") or []
+        if not a: break
+        old = min(ep(x.get("created_at")) for x in a)
+        out += [J("arbeitnow", x["slug"], x["title"], x.get("company_name"), x.get("location"), ", ".join(x.get("job_types") or []), "", x["url"],
+                  x.get("description"), ep(x.get("created_at"))) for x in a if ep(x.get("created_at")) >= CUT and x.get("remote")]
+        if old < CUT: break
+    return out
+def wn():
+    a = json.loads(get("https://www.workingnomads.com/api/exposed_jobs/"))
+    return [J("wn", x["url"], x["title"], x.get("company_name"), x.get("location"), x.get("category_name"), "", x["url"], x.get("description"),
+              iso(x.get("pub_date"))) for x in a if iso(x.get("pub_date")) >= CUT]
+def hn():
+    hits = json.loads(get("https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=6"))["hits"]
+    out, th = [], 0
+    for h in hits:
+        if "who is hiring" not in h["title"].lower() or th >= 2: continue
+        th += 1
+        it = json.loads(get("https://hn.algolia.com/api/v1/items/" + h["objectID"]))
+        for c in it.get("children") or []:
+            txt = c.get("text") or ""; ts = iso(c.get("created_at"))
+            if ts < CUT or not txt: continue
+            first = plain(txt.split("<p>")[0]).replace("\n", " ").strip()
+            if looks_remote(first):
+                out.append(J("hn", c["id"], first[:160], first.split("|")[0][:60], "Remote", "", "", f"https://news.ycombinator.com/item?id={c['id']}", txt, ts))
+    return out
+def rss(name, url, remote_only):
+    root = ET.fromstring(get(url).encode("utf-8"))
+    out = []
+    for el in root.iter():
+        if el.tag.split("}")[-1] not in ("item", "entry"): continue
+        f = {}
+        for c in el:
+            k = c.tag.split("}")[-1]
+            if k not in f or not f[k]: f[k] = c.text or c.get("href") or ""
+        d = f.get("pubDate") or f.get("published") or f.get("updated") or f.get("date") or ""
+        try: ts = parsedate_to_datetime(d).timestamp()
+        except Exception: ts = iso(d)
+        if ts < CUT: continue
+        title = f.get("title", ""); comp = f.get("company", "")
+        if not comp and ": " in title[:60]: comp, title = title.split(": ", 1)
+        loc = f.get("region") or f.get("location") or f.get("country") or ""
+        desc = f.get("encoded") or f.get("description") or f.get("content") or f.get("summary") or ""
+        if not remote_only and not looks_remote(" ".join([title, loc, f.get("category", "")])) and not any(
+                k in desc[:3000].lower() for k in ["fully remote", "100% remote", "remote position", "this is a remote", "remote-first"]):
+            continue
+        link = f.get("link") or f.get("guid") or ""
+        out.append(J(name, f.get("guid") or f.get("id") or link, title, comp, loc, f.get("type", ""), "", link, desc, ts))
+    return out
+def greenhouse(s):
+    a = json.loads(get(f"https://boards-api.greenhouse.io/v1/boards/{s}/jobs?content=true")).get("jobs") or []
+    out = []
+    for x in a:
+        ts = iso(x.get("first_published")) or iso(x.get("updated_at"))
+        loc = (x.get("location") or {}).get("name") or ""
+        if ts >= CUT and looks_remote(loc + " " + x["title"]):
+            out.append(J("greenhouse", f"{s}/{x['id']}", x["title"], x.get("company_name") or s, loc, "", "", x.get("absolute_url"), x.get("content"), ts, x.get("absolute_url")))
+    return out
+def lever(s):
+    a = json.loads(get(f"https://api.lever.co/v0/postings/{s}?mode=json"))
+    out = []
+    for x in a:
+        ts = ep(x.get("createdAt"))
+        if ts < CUT: continue
+        wt = (x.get("workplaceType") or "").lower(); cat = x.get("categories") or {}; loc = cat.get("location") or ""
+        if wt == "remote" or (wt not in ("hybrid", "onsite") and looks_remote(loc)):
+            desc = (x.get("description") or "") + "".join(f"<p><b>{l.get('text','')}</b></p><ul>{l.get('content','')}</ul>" for l in x.get("lists") or []) + (x.get("additional") or "")
+            out.append(J("lever", f"{s}/{x['id']}", x.get("text"), s.replace("-", " ").title(), loc or "Remote", cat.get("commitment"), "",
+                         x.get("hostedUrl"), desc, ts, x.get("applyUrl", "")))
+    return out
+def ashby(s):
+    a = json.loads(get(f"https://api.ashbyhq.com/posting-api/job-board/{s}?includeCompensation=true")).get("jobs") or []
+    out = []
+    for x in a:
+        ts = iso(x.get("publishedAt"))
+        if ts < CUT or x.get("isListed") is False: continue
+        wt = (x.get("workplaceType") or "").lower()
+        if wt == "remote" or (x.get("isRemote") and wt != "hybrid"):
+            out.append(J("ashby", f"{s}/{x['id']}", x.get("title"), s.replace("-", " ").replace(".com", "").title(), x.get("location"),
+                         x.get("employmentType"), (x.get("compensation") or {}).get("compensationTierSummary", ""), x.get("jobUrl"),
+                         x.get("descriptionHtml"), ts, x.get("applyUrl", "")))
+    return out
+
+# ---------------- JSearch (LinkedIn, Indeed, Glassdoor, Kariyer.net… Google for Jobs üzerinden) ----------------
+# [sorgu, ülke, dil, sayfa, uzaktan-filtresi]
+JS_QUERIES = [
+    ["uzaktan", "tr", "tr", 2, False],
+    ["remote", "tr", "", 1, False],
+    ["evden çalışma", "tr", "tr", 1, False],
+    ["remote via indeed", "tr", "", 1, False],
+    ["remote via linkedin", "tr", "", 1, False],
+]  # günde 6 istek ≈ ayda 180 (sınır 200); 190'da otomatik durur
+
+def jsearch(state, stats):
+    key = os.environ.get("JSEARCH_KEY", "").strip()
+    if not key:
+        stats["JSearch"] = {"err": "JSEARCH_KEY GitHub gizli ayarı yok"}; return []
+    month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    js = state.setdefault("jsearch", {})
+    if js.get("month") != month: js.update({"month": month, "used": 0})
+    if js.get("last_day") == today and not os.environ.get("FORCE_JSEARCH"):
+        stats["JSearch"] = {"skip": "bugün zaten çalıştı (günde 1 kez)"}; return js.get("cache", [])
+    first = not js.get("first_done")
+    rng = "month" if first else "week"
+    out, seen, per_q, pubs = [], set(), {}, {}
+    for q, country, lang, pages, wfh in JS_QUERIES:
+        cursor = None; n_q = 0
+        for _ in range(pages):
+            if js["used"] >= 190: per_q[q] = "aylık hak doldu"; break
+            params = {"query": q, "date_posted": rng}
+            if country: params["country"] = country
+            if lang: params["language"] = lang
+            if wfh: params["work_from_home"] = "true"
+            if cursor: params["cursor"] = cursor
+            u = "https://api.openwebninja.com/jsearch/search-v2?" + urllib.parse.urlencode(params)
+            try:
+                body = json.loads(get(u, {"x-api-key": key}, timeout=60))
+            except Exception as e:
+                js["used"] += 1; per_q[q] = f"hata: {str(e)[:80]}"; break
+            js["used"] += 1
+            data = body.get("data") or {}
+            jobs = data.get("jobs") if isinstance(data, dict) else data
+            jobs = jobs or []
+            for x in jobs:
+                jid = x.get("job_id")
+                if not jid or jid in seen: continue
+                seen.add(jid)
+                ts = ep(x.get("job_posted_at_timestamp")) or iso(x.get("job_posted_at_datetime_utc")) or NOW
+                if ts < CUT: continue
+                desc_txt = x.get("job_description") or ""
+                blob = f"{x.get('job_title','')} {x.get('work_arrangement','')} {desc_txt}"
+                if not wfh and not (x.get("job_is_remote") or looks_remote(blob)): continue
+                if wfh is False and re.search(r"(?i)hybrid|hibrit", blob): continue
+                pub = x.get("job_publisher") or "JSearch"
+                pubs[pub] = pubs.get(pub, 0) + 1
+                loc = x.get("job_location") or ", ".join(filter(None, [x.get("job_city"), x.get("job_country")]))
+                country_ = (x.get("job_country") or "").lower()
+                desc = desc_txt.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>")
+                s_ = x.get("job_salary_string") or sal(x.get("job_min_salary"), x.get("job_max_salary"), "", x.get("job_salary_period") or "")
+                url = x.get("job_google_link") or x.get("job_apply_link")
+                out.append(J(pub, "jsearch:" + jid, x.get("job_title"), x.get("employer_name"), loc, x.get("job_employment_type"), s_,
+                             url, desc, ts, x.get("job_apply_link", ""), trhint=(country_ == "tr" or bool(TRWORD.search(loc or "")))))
+                n_q += 1
+            cursor = data.get("cursor") if isinstance(data, dict) else None
+            if not cursor or not jobs: break
+        per_q.setdefault(q, n_q)
+    js.update({"last_day": today, "first_done": True, "cache": out})
+    stats["JSearch"] = {"queries": per_q, "publishers": pubs, "range": rng, "used_this_month": js["used"]}
+    return out
+
+# ---------------- çalıştır ----------------
+def main():
+    cfg = json.load(open("sources.json"))
+    state_path = os.path.join(OUT, "state.json")
+    state = json.load(open(state_path)) if os.path.exists(state_path) else {}
+    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Arbeitnow": arbeitnow,
+             "Working Nomads": wn, "Hacker News": hn,
+             "We Work Remotely": lambda: rss("wwr", "https://weworkremotely.com/remote-jobs.rss", True)}
+    for r in cfg["rss"]:
+        tasks["RSS: " + r["name"]] = (lambda n=r["name"], u=r["url"], ro=r["remoteOnly"]: rss(n, u, ro))
+    for k, fn in (("greenhouse", greenhouse), ("lever", lever), ("ashby", ashby)):
+        for s in cfg[k]:
+            tasks[f"{k}:{s}"] = (lambda s=s, fn=fn: fn(s))
+    stats, results = {}, {}
+    with cf.ThreadPoolExecutor(12) as ex:
+        fut = {ex.submit(fn): n for n, fn in tasks.items()}
+        for f in cf.as_completed(fut):
+            n = fut[f]
+            try: results[n] = f.result()
+            except Exception as e: stats[n] = {"err": str(e)[:120]}
+    results["JSearch"] = jsearch(state, stats)
+
+    jobs, dups = {}, 0
+    for name, lst in results.items():
+        st = stats.setdefault(name, {})
+        if "err" in st: continue
+        c = {"raw": len(lst), "intern": 0, "tr": 0, "candidate": 0, "ok": 0, "unknown": 0, "blocked": 0}
+        for j in lst:
+            if not j["t"] or not j["u"]: continue
+            if INTERN.search(j["t"] + " " + j["jt"]): c["intern"] += 1; continue
+            e = classify(j["l"], j["d"])
+            if j["tr"] and e != 3: e = 2
+            c[{0: "unknown", 1: "ok", 2: "tr", 3: "blocked"}[e]] += 1
+            mention = bool(TRWORD.search(j["l"] + " " + (j["d"] or "")))
+            if e == 2 or (e in (0, 1) and mention):
+                if e != 2: c["candidate"] += 1
+                dk = norm(j["c"]) + "|" + norm(j["t"])
+                if dk in jobs:
+                    dups += 1
+                    if e == 2 and jobs[dk]["e"] != 2: jobs[dk].update(e=2)
+                    continue
+                d = j["d"] or ""
+                jobs[dk] = {"k": (j["id"] if j["id"].startswith("jsearch:") else f"{j['s']}:{j['id']}"), "dk": dk, "s": j["s"],
+                            "t": j["t"], "c": j["c"], "l": j["l"], "jt": j["jt"], "sal": j["sal"], "u": j["u"], "au": j["au"],
+                            "d": d[:12000], "ts": j["ts"], "e": e}
+        st.update(c)
+
+    gen = int(NOW * 1000)
+    json.dump({"generated": gen, "count": len(jobs), "jobs": list(jobs.values())}, open(os.path.join(OUT, "jobs.json"), "w"), ensure_ascii=False)
+    json.dump({"generated": gen, "sources": stats, "dups": dups}, open(os.path.join(OUT, "report.json"), "w"), ensure_ascii=False, indent=1)
+    state.get("jsearch", {}).pop("cache_unused", None)
+    json.dump(state, open(state_path, "w"), ensure_ascii=False)
+
+    # İnsan okunur rapor
+    ok = {k: v for k, v in stats.items() if "raw" in v}
+    err = {k: v for k, v in stats.items() if "err" in v}
+    L = [f"# Uzaktan İş – Bulut tarama raporu", f"Tarih: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC", "",
+         f"**Telefona giden ilan (🇹🇷 + Gemini'ye aday): {len(jobs)}** · tekrar ayıklanan: {dups}", "",
+         "| Kaynak | Toplam (15 gün, uzaktan) | 🇹🇷 Türkiye | Aday | Ülke şartı yok | Belirsiz | Başka ülke | Staj |", "|---|---|---|---|---|---|---|---|"]
+    for k, v in sorted(ok.items(), key=lambda x: (-x[1]["tr"], -x[1]["raw"])):
+        L.append(f"| {k} | {v['raw']} | {v['tr']} | {v['candidate']} | {v['ok']} | {v['unknown']} | {v['blocked']} | {v['intern']} |")
+    js = stats.get("JSearch", {})
+    L += ["", "## JSearch (LinkedIn / Indeed / Glassdoor …)", "```", json.dumps({k: v for k, v in js.items()}, ensure_ascii=False, indent=1), "```",
+          "", "## Ulaşılamayan kaynaklar"]
+    L += [f"- {k}: {v['err']}" for k, v in sorted(err.items())] or ["- yok"]
+    open(os.path.join(OUT, "REPORT.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+if __name__ == "__main__":
+    main()
