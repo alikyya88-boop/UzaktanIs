@@ -279,6 +279,17 @@ public class Db extends SQLiteOpenHelper {
         return keys.size();
     }
 
+    /** JSearch ilanlarının durumu (teşhis): Türkiye sekmesinde / elenen / favori-başvuru-elendi */
+    public String jsearchSummary() {
+        SQLiteDatabase d = getReadableDatabase();
+        String cut = String.valueOf(newExpiry());
+        long inTr = DatabaseUtils.queryNumEntries(d, "jobs", "key LIKE 'jsearch:%' AND status=0 AND elig=2 AND added_ts>=?", new String[]{cut});
+        long hidden = DatabaseUtils.queryNumEntries(d, "jobs", "key LIKE 'jsearch:%' AND status=0 AND elig!=2", null);
+        long other = DatabaseUtils.queryNumEntries(d, "jobs", "key LIKE 'jsearch:%' AND status!=0", null);
+        return "Listede: 🇹🇷 sekmesinde " + inTr + " · Türkiye şartı tutmadığı için gizli " + hidden
+                + " · Favori/Başvuru/Elendi'de " + other;
+    }
+
     public void saveElig(String key, int elig, String note) {
         ContentValues v = new ContentValues();
         v.put("checked", 1);

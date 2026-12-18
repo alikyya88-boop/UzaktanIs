@@ -294,7 +294,14 @@ public class MainActivity extends Activity implements Engine.Listener {
         void bind(Job j) {
             job = j;
             int st = TAB_STATUS[tab];
-            badge.setVisibility(Db.isNewTab(st) && batchStart > 0 && j.addedTs >= batchStart ? View.VISIBLE : View.GONE);
+            boolean isNew = Db.isNewTab(st) && batchStart > 0 && j.addedTs >= batchStart;
+            boolean big = j.key != null && j.key.startsWith("jsearch:");
+            if (big || isNew) {
+                badge.setVisibility(View.VISIBLE);
+                badge.setText((isNew ? "YENİ  " : "") + (big ? "🔵 " + j.source + " üzerinden" : ""));
+            } else {
+                badge.setVisibility(View.GONE);
+            }
             title.setText(j.shownTitle());
             boolean translated = j.titleTr != null && !j.titleTr.equals(j.title);
             orig.setText(j.titleTr == null ? "(çevriliyor…)" : j.title);
