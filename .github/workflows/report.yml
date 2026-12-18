@@ -1,7 +1,7 @@
 name: Kaynak raporu
 on:
   push:
-    paths: ['tools/**', '.github/workflows/report.yml']
+    paths: ['tools/jsearch_audit.py', '.github/workflows/report.yml']
   workflow_dispatch:
 jobs:
   report:
@@ -10,5 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python tools/source_report.py
-        timeout-minutes: 40
+      - run: python tools/jsearch_audit.py
+        timeout-minutes: 15
+        env:
+          JSEARCH_KEY: ${{ secrets.JSEARCH_KEY }}
