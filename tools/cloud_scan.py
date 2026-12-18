@@ -366,6 +366,8 @@ def jsearch(state, stats):
         stats["JSearch"] = {"err": "JSEARCH_KEY GitHub gizli ayarı yok"}; return list(store.values())
     month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if js.get("month") != month: js.update({"month": month, "used": 0})
+    if month == "2026-12" and not js.get("adj"):  # bu ay telefondan ve denetimlerden harcanan ~45 istek
+        js["used"] += 45; js["adj"] = True
     if js.get("last_day") == today:
         stats["JSearch"] = {"skip": "bugün çalıştı (günde 1 kez)", "saklanan": len(store), "used_this_month": js["used"]}
         return list(store.values())
