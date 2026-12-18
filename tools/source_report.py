@@ -177,12 +177,14 @@ def ashby(s):
 def norm(s): return re.sub(r"[^\w]", "", (s or "").lower())
 
 def evaluate(jobs):
-    r = {"raw": len(jobs), "intern": 0, "tr": 0, "ok": 0, "unknown": 0, "blocked": 0, "keys": []}
+    r = {"raw": len(jobs), "intern": 0, "tr": 0, "ok": 0, "unknown": 0, "blocked": 0, "trmention": 0, "keys": [], "trkeys": []}
     for j in jobs:
         if INTERN.search(j["t"] + " " + j["jt"]): r["intern"] += 1; continue
         e = classify(j["l"], j["d"])
         r[{0: "unknown", 1: "ok", 2: "tr", 3: "blocked"}[e]] += 1
         if e != 3: r["keys"].append(norm(j["c"]) + "|" + norm(j["t"]))
+        if e == 2: r["trkeys"].append(norm(j["c"]) + "|" + norm(j["t"]))
+        elif e in (0, 1) and re.search(r"(?i)turk|rkiye", j["l"] + " " + (j["d"] or "")): r["trmention"] += 1
     return r
 
 def run(tasks, threads):
@@ -221,16 +223,18 @@ def main():
     dres = run(disc, 24)
     found = {k: v for k, v in dres.items() if "err" not in v}
     cur_keys = set(); all_keys = set()
+    tr_keys = set()
     for v in res.values():
         cur_keys.update(v.get("keys", []))
+        tr_keys.update(v.get("trkeys", []))
     all_keys.update(cur_keys)
     for v in found.values():
         all_keys.update(v.get("keys", []))
     for d in (res, found):
-        for v in d.values(): v.pop("keys", None)
+        for v in d.values(): v.pop("keys", None); v.pop("trkeys", None)
     print("REPORT_JSON_START")
     print(json.dumps({"sources": res, "discovered": found, "tried": len(disc),
-                      "unique_current": len(cur_keys), "unique_with_discovered": len(all_keys)}, ensure_ascii=False))
+                      "unique_current": len(cur_keys), "unique_tr": len(tr_keys), "unique_with_discovered": len(all_keys)}, ensure_ascii=False))
     print("REPORT_JSON_END")
 
 main()
