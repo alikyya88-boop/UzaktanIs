@@ -84,7 +84,7 @@ def jobicy():
     return out
 def himalayas():
     out, cur, prev = [], None, None
-    for _ in range(300):
+    for _ in range(700):
         u = "https://himalayas.app/jobs/api?limit=20" + (f"&cursor={urllib.parse.quote(str(cur))}" if cur else "")
         o = None
         for att in range(5):

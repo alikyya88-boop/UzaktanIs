@@ -63,9 +63,67 @@ public class Engine {
         return true;
     }
 
+    static final String CLOUD_URL = "https://raw.githubusercontent.com/alikyya88-boop/UzaktanIs/data/jobs.json";
+
+    /** Bulut taraması (GitHub, 6 saatte bir) sonucunu indirir. Olmazsa null döner, telefon kendisi tarar. */
+    private static String runCloud(Context app) throws Exception {
+        SharedPreferences p = prefs(app);
+        long now = System.currentTimeMillis();
+        post("Buluttaki hazır tarama indiriliyor…", false, false);
+        org.json.JSONObject o = new org.json.JSONObject(Sources.get(CLOUD_URL + "?t=" + (now / 600000)));
+        long gen = o.optLong("generated", 0);
+        if (now - gen > 2 * Db.DAY) {
+            p.edit().putString("cloudStatus", "⚠ Bulut taraması eski (" + Util.date(gen) + "), telefon tarıyor").apply();
+            return null;
+        }
+        org.json.JSONArray a = o.optJSONArray("jobs");
+        List<Job> all = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            org.json.JSONObject x = a.optJSONObject(i);
+            if (x == null) continue;
+            Job j = new Job();
+            j.key = x.optString("k");
+            j.dupKey = x.optString("dk");
+            j.source = x.optString("s");
+            j.title = x.optString("t");
+            j.company = x.optString("c");
+            j.location = x.optString("l");
+            j.jobType = x.optString("jt");
+            j.salary = x.optString("sal");
+            j.url = x.optString("u");
+            j.applyUrl = x.optString("au");
+            j.descHtml = x.optString("d");
+            j.pubTs = x.optLong("ts", now);
+            j.elig = x.optInt("e", Elig.UNKNOWN);
+            if (j.key.isEmpty() || j.title.isEmpty() || j.url.isEmpty()) continue;
+            if (Job.isInternship(j.title, j.jobType)) continue;
+            if (j.pubTs < Db.cutoff()) continue;
+            all.add(j);
+        }
+        Db db = Db.get(app);
+        int removed = db.cleanup();
+        int added = db.insertAll(all, now);
+        int tr = 0;
+        for (Job j : all) if (j.elig == Elig.TURKEY) tr++;
+        String hhmm = new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US).format(new java.util.Date(gen));
+        p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0))
+                .putBoolean("cloudEverOk", true)
+                .putString("cloudStatus", "✅ Son bulut taraması: " + hhmm + " · " + tr + " Türkiye ilanı (+" + (all.size() - tr)
+                        + " Gemini'ye aday)").apply();
+        String m = added + " yeni ilan eklendi (bulut taraması: " + hhmm + ")";
+        if (removed > 0) m += " · " + removed + " eski ilan otomatik silindi";
+        return m;
+    }
+
     private static String runRefresh(Context app) throws Exception {
         SharedPreferences p = prefs(app);
         long now = System.currentTimeMillis();
+        try {
+            String m = runCloud(app);
+            if (m != null) return m;
+        } catch (Exception e) {
+            p.edit().putString("cloudStatus", "❌ Bulut verisi alınamadı: " + e.getMessage() + " · telefon tarıyor").apply();
+        }
         List<Src> srcs = new ArrayList<>();
         // Remotive en fazla günde birkaç istek istiyor: 6 saatte bir sor
         if (now - p.getLong("lastRemotive", 0) > 6 * 3600000L) srcs.add(new Src("Remotive", Sources::remotive));
@@ -75,7 +133,9 @@ public class Engine {
         srcs.add(new Src("Himalayas", Sources::himalayas));
         srcs.add(new Src("Arbeitnow", Sources::arbeitnow));
         srcs.add(new Src("Working Nomads", Sources::workingNomads));
-        if (!p.getString("jsearchKey", "").trim().isEmpty() && now - p.getLong("lastJs", 0) > 20 * 3600000L) {
+        // Bulut bir kez çalıştıysa JSearch'ü telefon çağırmaz (aylık hak bulutta harcanır)
+        if (!p.getBoolean("cloudEverOk", false) && !p.getString("jsearchKey", "").trim().isEmpty()
+                && now - p.getLong("lastJs", 0) > 20 * 3600000L) {
             srcs.add(new Src("JSearch (LinkedIn/Indeed/Glassdoor)", () -> {
                 try {
                     List<Job> r = Sources.jsearch(app);

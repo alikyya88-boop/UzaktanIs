@@ -34,6 +34,9 @@ public class SettingsActivity extends Activity {
             Toast.makeText(this, "Rapor kopyalandı – Claude sohbetine yapıştır", Toast.LENGTH_LONG).show();
         });
         root.addView(report, Ui.matchWrap(this, 12));
+        String cs = Engine.prefs(this).getString("cloudStatus", "");
+        root.addView(Ui.text(this, "☁ Bulut taraması (GitHub, 6 saatte bir): " + (cs.isEmpty() ? "henüz indirilmedi (⟳ Yenile)" : cs),
+                13, cs.startsWith("❌") ? Ui.RED : Ui.MUTED, false), Ui.matchWrap(this, 4));
 
         root.addView(Ui.text(this, "İlan filtresi: sadece Türkiye'yi açıkça yazan (Türkiye'den başvuru kabul ettiğini belirten) uzaktan "
                 + "ilanlar gösterilir. Diğerleri ve staj ilanları elenir.", 13, Ui.MUTED, false), Ui.matchWrap(this, 12));
@@ -79,6 +82,9 @@ public class SettingsActivity extends Activity {
 
         // ---- JSearch ----
         root.addView(Ui.text(this, "LinkedIn / Indeed / Glassdoor ilanları (JSearch)", 17, Ui.TEXT, true), Ui.matchWrap(this, 24));
+        root.addView(Ui.text(this, "NOT: Tarama artık bulutta (GitHub) yapılıyor. JSearch anahtarı GitHub'daki gizli ayara "
+                + "(JSEARCH_KEY) eklendiyse buradaki kutu kullanılmaz; sadece bulut çalışmazsa yedek olarak kullanılır.",
+                13, Ui.AMBER, false), Ui.matchWrap(this, 6));
         root.addView(Ui.text(this, "Anahtar girersen uygulama günde bir kez LinkedIn, Indeed, Glassdoor ve Google'ın "
                 + "topladığı diğer büyük sitelerdeki Türkiye uzaktan ilanlarını da getirir. Ücretsiz plan: ayda 200 istek "
                 + "(uygulama günde ~4 kullanır, sınırı aşmaz). Kart istemez.\n\nAlmak için: aşağıdaki düğme → kayıt ol → "
