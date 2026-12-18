@@ -1,3 +1,4 @@
+# tetik: JSEARCH_KEY eklendi 2026-12-18
 """Bulut tarayıcı: her gün GitHub'da çalışır.
 Bütün kaynakları + JSearch'ü (LinkedIn/Indeed/Glassdoor…) tarar, uygulamanın kurallarıyla süzer,
 sonucu data dalına jobs.json + REPORT.md + report.json olarak yazar. Telefon sadece jobs.json'u indirir."""
