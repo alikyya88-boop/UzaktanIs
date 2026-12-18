@@ -97,6 +97,7 @@ public class MainActivity extends Activity implements Engine.Listener {
         setContentView(root);
 
         Engine.listener = this;
+        Engine.classifyPending(this);
         long last = Engine.prefs(this).getLong("lastRefresh", 0);
         if (System.currentTimeMillis() - last > 3 * 3600000L) {
             startRefresh();
@@ -311,9 +312,8 @@ public class MainActivity extends Activity implements Engine.Listener {
             }
             if (st == Db.APPLIED) m.append("\n✅ Başvuru: ").append(Util.date(j.appliedTs));
             meta.setText(m.toString());
-            int e = j.elig == Elig.PENDING ? Elig.UNKNOWN : j.elig;
-            elig.setText(Elig.label(e, j.eligNote));
-            elig.setTextColor(Elig.color(e));
+            elig.setText(Elig.label(j.elig, j.eligNote));
+            elig.setTextColor(Elig.color(j.elig));
 
             switch (st) {
                 case Db.NEW:

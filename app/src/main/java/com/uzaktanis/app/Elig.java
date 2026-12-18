@@ -95,6 +95,7 @@ public class Elig {
             case TURKEY: return "🇹🇷 Türkiye'den başvurulabilir";
             case OK: return "🌍 Ülke şartı yok";
             case BLOCKED: return "⛔ " + (note == null || note.isEmpty() ? "Başka ülkede ikamet şartı" : note);
+            case PENDING: return "⏳ Konum şartı kontrol ediliyor…";
             default: return "⚠ Konum şartı belirsiz – ilanı kontrol et";
         }
     }
@@ -104,6 +105,7 @@ public class Elig {
             case TURKEY:
             case OK: return Ui.GREEN;
             case BLOCKED: return Ui.RED;
+            case PENDING: return Ui.MUTED;
             default: return Ui.AMBER;
         }
     }

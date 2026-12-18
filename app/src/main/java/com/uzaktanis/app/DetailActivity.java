@@ -69,9 +69,24 @@ public class DetailActivity extends Activity {
         }
         m.append("Durum: ").append(st);
         col.addView(Ui.text(c, m.toString(), 15, Ui.TEXT, false), Ui.matchWrap(c, 12));
-        int e0 = j.elig == Elig.PENDING ? Elig.UNKNOWN : j.elig;
-        eligTv = Ui.text(c, Elig.label(e0, j.eligNote), 15, Elig.color(e0), true);
+        eligTv = Ui.text(c, Elig.label(j.elig, j.eligNote), 15, Elig.color(j.elig), true);
         col.addView(eligTv, Ui.matchWrap(c, 8));
+        if (j.elig == Elig.PENDING) {
+            final Context app0 = getApplicationContext();
+            BG.execute(() -> {
+                try {
+                    Elig.classify(j);
+                } catch (Exception ex) {
+                    j.elig = Elig.UNKNOWN;
+                }
+                Db.get(app0).saveElig(j.key, j.elig, j.eligNote);
+                runOnUiThread(() -> {
+                    if (!alive) return;
+                    eligTv.setText(Elig.label(j.elig, j.eligNote));
+                    eligTv.setTextColor(Elig.color(j.elig));
+                });
+            });
+        }
 
         // Durum butonları
         LinearLayout row = Ui.row(c);

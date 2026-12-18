@@ -223,6 +223,36 @@ public class Engine {
         }
     }
 
+    private static final ExecutorService CLASSIFY = Executors.newSingleThreadExecutor();
+
+    /** Kontrol edilmemiş ilanlara konum ön kontrolü (hızlı, internetsiz). Uygulama açılır açılmaz çalışır. */
+    public static void classifyPending(Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        CLASSIFY.execute(() -> {
+            try {
+                classifyPendingNow(Db.get(app));
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    static synchronized void classifyPendingNow(Db db) {
+        boolean any = false;
+        while (true) {
+            List<Job> pend = db.pendingElig(200);
+            if (pend.isEmpty()) break;
+            any = true;
+            for (Job j : pend) {
+                try {
+                    Elig.classify(j);
+                } catch (Exception e) {
+                    j.elig = Elig.UNKNOWN;
+                }
+                db.saveElig(j.key, j.elig, j.eligNote);
+            }
+        }
+        if (any) post(null, true, false);
+    }
+
     public static void translateTitles(Context ctx) {
         final Context app = ctx.getApplicationContext();
         if (!translating.compareAndSet(false, true)) return;
@@ -230,20 +260,7 @@ public class Engine {
             Db db = Db.get(app);
             int done = 0;
             try {
-                // Eski sürümden kalan ilanlara konum ön kontrolü
-                while (true) {
-                    List<Job> pend = db.pendingElig(200);
-                    if (pend.isEmpty()) break;
-                    for (Job j : pend) {
-                        try {
-                            Elig.classify(j);
-                        } catch (Exception e) {
-                            j.elig = Elig.UNKNOWN;
-                        }
-                        db.saveElig(j.key, j.elig, j.eligNote);
-                    }
-                    post(null, true, false);
-                }
+                classifyPendingNow(db);
                 boolean gem = Gemini.has(app);
                 int total = db.countUntranslated(gem, onlyTR(app));
                 if (total == 0) return;
