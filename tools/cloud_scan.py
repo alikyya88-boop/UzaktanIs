@@ -1,7 +1,7 @@
 """Bulut tarayıcı: her gün GitHub'da çalışır.
 Bütün kaynakları + JSearch'ü (LinkedIn/Indeed/Glassdoor…) tarar, uygulamanın kurallarıyla süzer,
 sonucu data dalına jobs.json + REPORT.md + report.json olarak yazar. Telefon sadece jobs.json'u indirir."""
-import json, re, os, sys, time, hashlib, urllib.request, urllib.parse, concurrent.futures as cf
+import json, re, os, sys, time, hashlib, urllib.request, urllib.parse, urllib.error, concurrent.futures as cf
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
@@ -443,6 +443,7 @@ def serpapi(state, stats):
         stats["SerpApi (Google Jobs)"] = {"skip": "SERPAPI_KEY eklenmedi (isteğe bağlı)"}; return list(store.values())
     month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if sp.get("month") != month: sp.update({"month": month, "used": 0})
+    if sp.get("v") != 2: sp.update({"v": 2, "last_day": None, "used": 0})  # ilk (hatalı) denemeyi sıfırla
     if sp.get("last_day") == today:
         stats["SerpApi (Google Jobs)"] = {"skip": "bugün çalıştı", "saklanan": len(store), "used_this_month": sp["used"]}
         return list(store.values())
@@ -450,12 +451,23 @@ def serpapi(state, stats):
     vias = {}
 
     def fetch_page(q, token):
-        params = {"engine": "google_jobs", "q": q[0], "location": "Turkey", "gl": "tr", "hl": "tr", "api_key": key}
+        params = {"engine": "google_jobs", "q": q[0], "gl": "tr", "hl": "tr", "api_key": key}
+        if sp.get("loc_ok", True): params["location"] = "Turkey"
         if token: params["next_page_token"] = token
         try:
             body = json.loads(get("https://serpapi.com/search.json?" + urllib.parse.urlencode(params), timeout=60))
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode("utf-8", "replace")[:300]
+            print("SerpApi hata", q[0], e.code, msg)
+            if e.code == 400 and "location" in params and "location" in msg.lower():
+                sp["loc_ok"] = False  # konum kabul edilmedi: sadece gl=tr ile dene
+            sp.setdefault("errors", []).append(f"{e.code} {msg[:120]}")
+            return [], None
         except Exception as e:
             print("SerpApi hata", q[0], str(e)[:120]); return [], None
+        if body.get("error"):
+            print("SerpApi cevap hatası", q[0], body.get("error")); sp.setdefault("errors", []).append(str(body.get("error"))[:120])
+            if "hasn't returned any results" in str(body.get("error")): return [], None
         out = []
         for x in body.get("jobs_results") or []:
             raw_id = x.get("job_id") or (x.get("title", "") + x.get("company_name", ""))
@@ -479,10 +491,12 @@ def serpapi(state, stats):
         return out, (body.get("serpapi_pagination") or {}).get("next_page_token")
 
     def add(jid, job): store[jid] = job
+    sp["errors"] = []
     used, per_q = _smart_pages(fetch_page, SERP_QUERIES, budget, seen, add)
-    sp["used"] += used
-    sp["last_day"] = today
-    stats["SerpApi (Google Jobs)"] = {"queries_new": per_q, "sites_today": vias, "used_today": used,
+    failed = len(sp["errors"])
+    sp["used"] += max(0, used - failed)   # SerpApi başarısız aramaları saymaz
+    if failed < used: sp["last_day"] = today  # hepsi başarısızsa bir sonraki taramada tekrar dene
+    stats["SerpApi (Google Jobs)"] = {"queries_new": per_q, "sites_today": vias, "used_today": used, "errors": sp["errors"][:3],
                                       "used_this_month": sp["used"], "saklanan_15gun": len(store)}
     return list(store.values())
 
@@ -571,4 +585,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-# SERPAPI_KEY eklendi 2026-12-19
