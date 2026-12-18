@@ -326,71 +326,163 @@ def discover(companies, state, known):
     return len(probes), sum(len(v) for v in found.values())
 
 # ---------------- JSearch (LinkedIn, Indeed, Glassdoor, Kariyer.net… Google for Jobs üzerinden) ----------------
-# [sorgu, ülke, dil, sayfa, uzaktan-filtresi]
-JS_QUERIES = [
-    ["uzaktan", "tr", "tr", 2, False],
-    ["remote", "tr", "", 1, False],
-    ["evden çalışma", "tr", "tr", 1, False],
-    ["remote via indeed", "tr", "", 1, False],
-    ["remote via linkedin", "tr", "", 1, False],
-]  # günde 6 istek ≈ ayda 180 (sınır 200); 190'da otomatik durur
+# Akıllı kullanım: daha önce görülen ilanlar hatırlanır; bir aramada yeni ilan çıktıkça sonraki sayfaya geçilir,
+# yeni çıkmayınca bırakılır. Böylece günlük sınırlı hak sadece YENİ ilanlara harcanır. Bulunan ilanlar 15 gün saklanır.
+JS_QUERIES = [["uzaktan", "tr", "tr"], ["remote", "tr", ""], ["remote via linkedin", "tr", ""],
+              ["remote via indeed", "tr", ""], ["evden çalışma", "tr", "tr"], ["work from home", "tr", ""]]
+JS_DAILY, JS_MONTHLY = 6, 190
+
+def _keep_recent(store):
+    for k in [k for k, v in store.items() if v.get("ts", 0) / 1000 < CUT]:
+        del store[k]
+
+def _smart_pages(fetch_page, queries, budget, seen, add):
+    """Her arama için sayfa sayfa ilerler; bir sayfadaki ilanların en az %30'u yeniyse devam eder."""
+    used, per_q = 0, {}
+    for q in queries:
+        token, n_new = None, 0
+        while used < budget:
+            items, token = fetch_page(q, token)
+            used += 1
+            fresh = 0
+            for jid, job in items:
+                if jid in seen: continue
+                seen[jid] = int(NOW)
+                fresh += 1
+                if job: add(jid, job); n_new += 1
+            if not items or not token or fresh < max(3, len(items) * 0.3): break
+        per_q[q[0]] = n_new
+        if used >= budget: break
+    return used, per_q
 
 def jsearch(state, stats):
     key = os.environ.get("JSEARCH_KEY", "").strip()
-    if not key:
-        stats["JSearch"] = {"err": "JSEARCH_KEY GitHub gizli ayarı yok"}; return []
-    month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     js = state.setdefault("jsearch", {})
+    store = js.setdefault("jobs", {})
+    _keep_recent(store)
+    seen = js.setdefault("seen", {})
+    for k in [k for k, t in seen.items() if t < NOW - 40 * 86400]: del seen[k]
+    if not key:
+        stats["JSearch"] = {"err": "JSEARCH_KEY GitHub gizli ayarı yok"}; return list(store.values())
+    month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if js.get("month") != month: js.update({"month": month, "used": 0})
-    if js.get("last_day") == today and not os.environ.get("FORCE_JSEARCH"):
-        stats["JSearch"] = {"skip": "bugün zaten çalıştı (günde 1 kez)"}; return js.get("cache", [])
-    first = not js.get("first_done")
-    rng = "month" if first else "week"
-    out, seen, per_q, pubs = [], set(), {}, {}
-    for q, country, lang, pages, wfh in JS_QUERIES:
-        cursor = None; n_q = 0
-        for _ in range(pages):
-            if js["used"] >= 190: per_q[q] = "aylık hak doldu"; break
-            params = {"query": q, "date_posted": rng}
-            if country: params["country"] = country
-            if lang: params["language"] = lang
-            if wfh: params["work_from_home"] = "true"
-            if cursor: params["cursor"] = cursor
-            u = "https://api.openwebninja.com/jsearch/search-v2?" + urllib.parse.urlencode(params)
-            try:
-                body = json.loads(get(u, {"x-api-key": key}, timeout=60))
-            except Exception as e:
-                js["used"] += 1; per_q[q] = f"hata: {str(e)[:80]}"; break
-            js["used"] += 1
-            data = body.get("data") or {}
-            jobs = data.get("jobs") if isinstance(data, dict) else data
-            jobs = jobs or []
-            for x in jobs:
-                jid = x.get("job_id")
-                if not jid or jid in seen: continue
-                seen.add(jid)
-                ts = ep(x.get("job_posted_at_timestamp")) or iso(x.get("job_posted_at_datetime_utc")) or NOW
-                if ts < CUT: continue
-                desc_txt = x.get("job_description") or ""
-                blob = f"{x.get('job_title','')} {x.get('work_arrangement','')} {desc_txt}"
-                if not wfh and not (x.get("job_is_remote") or looks_remote(blob)): continue
-                if wfh is False and re.search(r"(?i)hybrid|hibrit", blob): continue
+    if js.get("last_day") == today:
+        stats["JSearch"] = {"skip": "bugün çalıştı (günde 1 kez)", "saklanan": len(store), "used_this_month": js["used"]}
+        return list(store.values())
+    rng = "3days" if js.get("first_done") else "month"
+    budget = max(0, min(JS_DAILY, JS_MONTHLY - js["used"]))
+    pubs = {}
+
+    def fetch_page(q, token):
+        query, country, lang = q
+        params = {"query": query, "date_posted": rng}
+        if country: params["country"] = country
+        if lang: params["language"] = lang
+        if token: params["cursor"] = token
+        u = "https://api.openwebninja.com/jsearch/search-v2?" + urllib.parse.urlencode(params)
+        try:
+            body = json.loads(get(u, {"x-api-key": key}, timeout=60))
+        except Exception as e:
+            print("JSearch hata", query, e); return [], None
+        data = body.get("data") or {}
+        jobs = (data.get("jobs") if isinstance(data, dict) else data) or []
+        out = []
+        for x in jobs:
+            jid = x.get("job_id")
+            if not jid: continue
+            ts = ep(x.get("job_posted_at_timestamp")) or iso(x.get("job_posted_at_datetime_utc")) or NOW
+            desc_txt = x.get("job_description") or ""
+            blob = f"{x.get('job_title','')} {x.get('work_arrangement','')} {desc_txt}"
+            ok = ts >= CUT and (x.get("job_is_remote") or looks_remote(blob)) and not re.search(r"(?i)hybrid|hibrit", blob)
+            job = None
+            if ok:
                 pub = x.get("job_publisher") or "JSearch"
                 pubs[pub] = pubs.get(pub, 0) + 1
                 loc = x.get("job_location") or ", ".join(filter(None, [x.get("job_city"), x.get("job_country")]))
-                country_ = (x.get("job_country") or "").lower()
                 desc = desc_txt.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>")
                 s_ = x.get("job_salary_string") or sal(x.get("job_min_salary"), x.get("job_max_salary"), "", x.get("job_salary_period") or "")
-                url = x.get("job_google_link") or x.get("job_apply_link")
-                out.append(J(pub, "jsearch:" + jid, x.get("job_title"), x.get("employer_name"), loc, x.get("job_employment_type"), s_,
-                             url, desc, ts, x.get("job_apply_link", ""), trhint=(country_ == "tr" or bool(TRWORD.search(loc or "")))))
-                n_q += 1
-            cursor = data.get("cursor") if isinstance(data, dict) else None
-            if not cursor or not jobs: break
-        per_q.setdefault(q, n_q)
-    js.update({"last_day": today, "first_done": True, "cache": out})
-    stats["JSearch"] = {"queries": per_q, "publishers": pubs, "range": rng, "used_this_month": js["used"]}
-    return out
+                job = J(pub, "jsearch:" + jid, x.get("job_title"), x.get("employer_name"), loc, x.get("job_employment_type"), s_,
+                        x.get("job_google_link") or x.get("job_apply_link"), desc, ts, x.get("job_apply_link", ""),
+                        trhint=((x.get("job_country") or "").lower() == "tr" or bool(TRWORD.search(loc or ""))))
+            out.append(("jsearch:" + jid, job))
+        return out, (data.get("cursor") if isinstance(data, dict) else None)
+
+    def add(jid, job): store[jid] = job
+    used, per_q = _smart_pages(fetch_page, JS_QUERIES, budget, seen, add)
+    js["used"] += used
+    js.update({"last_day": today, "first_done": True})
+    js.pop("cache", None)
+    stats["JSearch"] = {"queries_new": per_q, "publishers_today": pubs, "range": rng, "used_today": used,
+                        "used_this_month": js["used"], "saklanan_15gun": len(store)}
+    return list(store.values())
+
+# ---------------- SerpApi (Google Jobs; ücretsiz ayda 250 arama) ----------------
+SERP_QUERIES = [["uzaktan"], ["remote"], ["evden çalışma"], ["remote linkedin"], ["remote indeed"], ["uzaktan çalışma iş ilanı"]]
+SERP_DAILY, SERP_MONTHLY = 8, 240
+TR_CITY = re.compile(r"(?i)türkiye|turkey|istanbul|i̇stanbul|ankara|izmir|i̇zmir|bursa|antalya|kocaeli|adana|konya|gaziantep|mersin|kayseri|eskişehir|samsun|denizli|sakarya|tekirdağ|muğla|trabzon|manisa|balıkesir|aydın|hatay")
+
+def _ago(txt):
+    t = (txt or "").lower()
+    m = re.search(r"(\d+)\s*(minute|dakika|hour|saat|day|gün|week|hafta|month|ay)", t)
+    if not m: return NOW if any(w in t for w in ["just", "today", "bugün", "yeni"]) else 0
+    n, u = int(m.group(1)), m.group(2)
+    mult = {"minute": 60, "dakika": 60, "hour": 3600, "saat": 3600, "day": 86400, "gün": 86400,
+            "week": 7 * 86400, "hafta": 7 * 86400, "month": 30 * 86400, "ay": 30 * 86400}[u]
+    return NOW - n * mult
+
+def serpapi(state, stats):
+    key = os.environ.get("SERPAPI_KEY", "").strip()
+    sp = state.setdefault("serpapi", {})
+    store = sp.setdefault("jobs", {})
+    _keep_recent(store)
+    seen = sp.setdefault("seen", {})
+    for k in [k for k, t in seen.items() if t < NOW - 40 * 86400]: del seen[k]
+    if not key:
+        stats["SerpApi (Google Jobs)"] = {"skip": "SERPAPI_KEY eklenmedi (isteğe bağlı)"}; return list(store.values())
+    month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if sp.get("month") != month: sp.update({"month": month, "used": 0})
+    if sp.get("last_day") == today:
+        stats["SerpApi (Google Jobs)"] = {"skip": "bugün çalıştı", "saklanan": len(store), "used_this_month": sp["used"]}
+        return list(store.values())
+    budget = max(0, min(SERP_DAILY, SERP_MONTHLY - sp["used"]))
+    vias = {}
+
+    def fetch_page(q, token):
+        params = {"engine": "google_jobs", "q": q[0], "location": "Turkey", "gl": "tr", "hl": "tr", "api_key": key}
+        if token: params["next_page_token"] = token
+        try:
+            body = json.loads(get("https://serpapi.com/search.json?" + urllib.parse.urlencode(params), timeout=60))
+        except Exception as e:
+            print("SerpApi hata", q[0], str(e)[:120]); return [], None
+        out = []
+        for x in body.get("jobs_results") or []:
+            raw_id = x.get("job_id") or (x.get("title", "") + x.get("company_name", ""))
+            jid = "serp:" + hashlib.md5(raw_id.encode()).hexdigest()[:16]
+            ext = x.get("detected_extensions") or {}
+            ts = _ago(ext.get("posted_at")) or NOW
+            desc_txt = x.get("description") or ""
+            blob = f"{x.get('title','')} {desc_txt}"
+            ok = ts >= CUT and (ext.get("work_from_home") or looks_remote(blob)) and not re.search(r"(?i)hybrid|hibrit", blob)
+            job = None
+            if ok:
+                via = re.sub(r"(?i)^via\s+|\s+aracılığıyla$", "", x.get("via") or "Google Jobs").strip()
+                vias[via] = vias.get(via, 0) + 1
+                ap = x.get("apply_options") or []
+                apply = ap[0].get("link", "") if ap else ""
+                loc = x.get("location") or ""
+                job = J(via, jid, x.get("title"), x.get("company_name"), loc, ext.get("schedule_type", ""), ext.get("salary", ""),
+                        apply or x.get("share_link"), desc_txt.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>"), ts, apply,
+                        trhint=bool(TR_CITY.search(loc)))
+            out.append((jid, job))
+        return out, (body.get("serpapi_pagination") or {}).get("next_page_token")
+
+    def add(jid, job): store[jid] = job
+    used, per_q = _smart_pages(fetch_page, SERP_QUERIES, budget, seen, add)
+    sp["used"] += used
+    sp["last_day"] = today
+    stats["SerpApi (Google Jobs)"] = {"queries_new": per_q, "sites_today": vias, "used_today": used,
+                                      "used_this_month": sp["used"], "saklanan_15gun": len(store)}
+    return list(store.values())
 
 # ---------------- çalıştır ----------------
 def main():
@@ -420,6 +512,7 @@ def main():
             try: results[n] = f.result()
             except Exception as e: stats[n] = {"err": str(e)[:120]}
     results["JSearch"] = jsearch(state, stats)
+    results["SerpApi (Google Jobs)"] = serpapi(state, stats)
 
     jobs, dups = {}, 0
     for name, lst in results.items():
@@ -441,7 +534,7 @@ def main():
                     if e == 2 and jobs[dk]["e"] != 2: jobs[dk].update(e=2)
                     continue
                 d = j["d"] or ""
-                jobs[dk] = {"k": (j["id"] if j["id"].startswith("jsearch:") else f"{j['s']}:{j['id']}"), "dk": dk, "s": j["s"],
+                jobs[dk] = {"k": (j["id"] if j["id"].startswith(("jsearch:", "serp:")) else f"{j['s']}:{j['id']}"), "dk": dk, "s": j["s"],
                             "t": j["t"], "c": j["c"], "l": j["l"], "jt": j["jt"], "sal": j["sal"], "u": j["u"], "au": j["au"],
                             "d": d[:12000], "ts": j["ts"], "e": e}
         st.update(c)
@@ -467,8 +560,8 @@ def main():
          "| Kaynak | Toplam (15 gün, uzaktan) | 🇹🇷 Türkiye | Aday | Ülke şartı yok | Belirsiz | Başka ülke | Staj |", "|---|---|---|---|---|---|---|---|"]
     for k, v in sorted(ok.items(), key=lambda x: (-x[1]["tr"], -x[1]["raw"])):
         L.append(f"| {k} | {v['raw']} | {v['tr']} | {v['candidate']} | {v['ok']} | {v['unknown']} | {v['blocked']} | {v['intern']} |")
-    js = stats.get("JSearch", {})
-    L += ["", "## JSearch (LinkedIn / Indeed / Glassdoor …)", "```", json.dumps({k: v for k, v in js.items()}, ensure_ascii=False, indent=1), "```",
+    L += ["", "## LinkedIn / Indeed / Google Jobs (JSearch + SerpApi)", "```",
+          json.dumps({"JSearch": stats.get("JSearch", {}), "SerpApi": stats.get("SerpApi (Google Jobs)", {})}, ensure_ascii=False, indent=1), "```",
           "", "## Ulaşılamayan kaynaklar"]
     L += [f"- {k}: {v['err']}" for k, v in sorted(err.items())] or ["- yok"]
     open(os.path.join(OUT, "REPORT.md"), "w").write("\n".join(L) + "\n")

@@ -27,6 +27,7 @@ jobs:
       - name: Tara
         env:
           JSEARCH_KEY: ${{ secrets.JSEARCH_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: python tools/cloud_scan.py out
       - name: Yayınla (data dalı, tek commit)
         run: |
