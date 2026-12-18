@@ -152,6 +152,10 @@ public class DetailActivity extends Activity {
 
         plain = Util.plain(j.descHtml);
         translated = j.descTr;
+        if (translated != null && !"tr".equals(j.lang) && !"x".equals(j.lang)
+                && (translated.equals(plain) || !looksTurkish(translated))) {
+            translated = null; // önceki sürümde yanlışlıkla İngilizce kaydedilmiş
+        }
         if (plain.isEmpty() && "greenhouse".equals(j.source)) {
             desc.setText("Açıklama şirket sitesinden indiriliyor…");
             final String gKey = j.key;
@@ -205,6 +209,17 @@ public class DetailActivity extends Activity {
         row.addView(b, lp);
     }
 
+    /** Metinde Türkçe harf var mı? (uzun metinde hiç yoksa çeviri olmamıştır) */
+    static boolean looksTurkish(String s) {
+        if (s == null) return false;
+        if (s.length() < 150) return true;
+        int n = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if ("çğışöüÇĞİŞÖÜ".indexOf(s.charAt(i)) >= 0 && ++n >= 3) return true;
+        }
+        return false;
+    }
+
     void addLink(LinearLayout col, String text, int color, String url) {
         Button b = Ui.button(this, text, color);
         b.setOnClickListener(v -> {
@@ -239,17 +254,31 @@ public class DetailActivity extends Activity {
                         if (alive && translated == null) desc.setText("⏳ Gemini ile çevriliyor (birkaç saniye)…\n\n" + text);
                     });
                     String in = text.length() > 15000 ? text.substring(0, 15000) : text;
-                    org.json.JSONObject res = new Gemini(app).translateJob(in);
-                    String trRaw = res.optString("translation", "");
-                    final String tr = trRaw.isEmpty() ? text : trRaw;
+                    Gemini g = new Gemini(app);
+                    String trRaw = g.translateJob(in);
+                    if (trRaw == null || trRaw.trim().isEmpty() || !looksTurkish(trRaw)) {
+                        throw new Exception("Gemini boş/İngilizce çeviri döndürdü");
+                    }
+                    final String tr = trRaw;
                     Db.get(app).saveDesc(key, tr, "gem");
-                    final int e = Elig.fromGemini(res.optString("e", "?"), j.elig);
-                    final String n = e == Elig.BLOCKED ? res.optString("n", j.eligNote) : null;
-                    Db.get(app).saveElig(key, e, n);
                     runOnUiThread(() -> {
                         if (!alive) return;
                         translated = tr;
                         showDesc();
+                    });
+                    if (j.checked == 1 && j.elig != Elig.PENDING) return;
+                    int eTmp = j.elig;
+                    String nTmp = j.eligNote;
+                    try {
+                        org.json.JSONObject res = g.checkElig(j.title, j.location, Elig.snippet(text, 1500));
+                        eTmp = Elig.fromGemini(res.optString("e", "?"), j.elig);
+                        nTmp = eTmp == Elig.BLOCKED ? res.optString("n", j.eligNote) : null;
+                    } catch (Exception ignored) { }
+                    final int e = eTmp;
+                    final String n = nTmp;
+                    Db.get(app).saveElig(key, e, n);
+                    runOnUiThread(() -> {
+                        if (!alive) return;
                         j.elig = e;
                         j.eligNote = n;
                         eligTv.setText(Elig.label(e, n));

@@ -223,23 +223,23 @@ public class Gemini {
                 .put("parts", new JSONArray().put(new JSONObject().put("text", text)));
     }
 
-    /** İlan metnini Türkçeye çevirir ve Türkiye'den başvurulabilirliği kontrol eder.
-     *  Dönüş: {"translation": "...", "e": "tr|ok|no|?", "n": "kısa Türkçe gerekçe"} */
-    public JSONObject translateJob(String text) throws Exception {
-        String sys = "You are a professional translator and job-eligibility checker. The user sends a job posting.\n"
-                + "1) Translate it into natural, fluent Turkish. Keep the same paragraphs, line breaks, bullet points and "
-                + "headings. Keep company names, product names, technologies, URLs and e-mail addresses unchanged. "
-                + "Do not add, summarize or omit anything.\n"
-                + ELIG_RULES
-                + "Return JSON: {\"translation\": \"...\", \"e\": \"tr|ok|no|?\", \"n\": \"...\"}";
-        String out = generate(sys, new JSONArray().put(msg("user", text)), true, 0.2).trim();
+    /** İlan metnini Türkçeye çevirir (düz metin, biçim korunur). */
+    public String translateJob(String text) throws Exception {
+        String sys = "You are a professional translator. Translate the job posting the user sends into natural, fluent Turkish. "
+                + "Keep the same paragraphs, line breaks, bullet points and headings. Keep company names, product names, "
+                + "technologies, URLs and e-mail addresses unchanged. Do not add, summarize or omit anything. "
+                + "Output only the Turkish translation.";
+        return generate(sys, new JSONArray().put(msg("user", text)), false, 0.2);
+    }
+
+    /** Tek ilan için uygunluk kontrolü. Dönüş: {"e":"tr|ok|no|?","n":"..."} */
+    public JSONObject checkElig(String title, String location, String snippet) throws Exception {
+        String sys = ELIG_RULES + "Return JSON: {\"e\": \"tr|ok|no|?\", \"n\": \"...\"}";
+        String in = "Title: " + title + "\nLocation: " + location + "\nRelevant sentences: " + snippet;
+        String out = generate(sys, new JSONArray().put(msg("user", in)), true, 0.1).trim();
         int a = out.indexOf('{'), b = out.lastIndexOf('}');
         if (a >= 0 && b > a) out = out.substring(a, b + 1);
-        try {
-            return new JSONObject(out);
-        } catch (Exception e) {
-            return new JSONObject().put("translation", out).put("e", "?");
-        }
+        return new JSONObject(out);
     }
 
     static final String ELIG_RULES = "Decide whether a person who lives in Turkey (Türkiye) can apply (field e): "

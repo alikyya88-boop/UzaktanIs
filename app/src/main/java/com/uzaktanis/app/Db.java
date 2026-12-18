@@ -234,6 +234,7 @@ public class Db extends SQLiteOpenHelper {
 
     public void saveElig(String key, int elig, String note) {
         ContentValues v = new ContentValues();
+        v.put("checked", 1);
         v.put("elig", elig);
         v.put("elig_note", note);
         getWritableDatabase().update("jobs", v, "key=?", new String[]{key});
@@ -316,6 +317,7 @@ public class Db extends SQLiteOpenHelper {
         int ei = c.getColumnIndex("elig");
         j.elig = (ei < 0 || c.isNull(ei)) ? Elig.PENDING : c.getInt(ei);
         j.eligNote = s(c, "elig_note");
+        j.checked = (int) l(c, "checked");
         return j;
     }
 
