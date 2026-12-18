@@ -419,7 +419,9 @@ def jsearch(state, stats):
     return list(store.values())
 
 # ---------------- SerpApi (Google Jobs; ücretsiz ayda 250 arama) ----------------
-SERP_QUERIES = [["uzaktan"], ["remote"], ["evden çalışma"], ["remote linkedin"], ["remote indeed"], ["uzaktan çalışma iş ilanı"]]
+# Google Jobs Türkiye'de (gl=tr) desteklenmiyor → uluslararası aramada Türkiye geçen sorgular
+SERP_QUERIES = [["remote jobs Turkey"], ["remote Türkiye"], ["work from home Istanbul"], ["remote jobs Istanbul"],
+                ["uzaktan iş ilanı"], ["remote Turkey linkedin"], ["remote Turkey indeed"]]
 SERP_DAILY, SERP_MONTHLY = 8, 240
 TR_CITY = re.compile(r"(?i)türkiye|turkey|istanbul|i̇stanbul|ankara|izmir|i̇zmir|bursa|antalya|kocaeli|adana|konya|gaziantep|mersin|kayseri|eskişehir|samsun|denizli|sakarya|tekirdağ|muğla|trabzon|manisa|balıkesir|aydın|hatay")
 
@@ -443,7 +445,7 @@ def serpapi(state, stats):
         stats["SerpApi (Google Jobs)"] = {"skip": "SERPAPI_KEY eklenmedi (isteğe bağlı)"}; return list(store.values())
     month = datetime.now(timezone.utc).strftime("%Y-%m"); today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if sp.get("month") != month: sp.update({"month": month, "used": 0})
-    if sp.get("v") != 2: sp.update({"v": 2, "last_day": None, "used": 0})  # ilk (hatalı) denemeyi sıfırla
+    if sp.get("v") != 3: sp.update({"v": 3, "last_day": None, "used": 0})  # ilk (hatalı) denemeyi sıfırla
     if sp.get("last_day") == today:
         stats["SerpApi (Google Jobs)"] = {"skip": "bugün çalıştı", "saklanan": len(store), "used_this_month": sp["used"]}
         return list(store.values())
@@ -451,8 +453,7 @@ def serpapi(state, stats):
     vias = {}
 
     def fetch_page(q, token):
-        params = {"engine": "google_jobs", "q": q[0], "gl": "tr", "hl": "tr", "api_key": key}
-        if sp.get("loc_ok", True): params["location"] = "Turkey"
+        params = {"engine": "google_jobs", "q": q[0], "gl": "us", "hl": "en", "api_key": key}
         if token: params["next_page_token"] = token
         try:
             body = json.loads(get("https://serpapi.com/search.json?" + urllib.parse.urlencode(params), timeout=60))
@@ -486,7 +487,7 @@ def serpapi(state, stats):
                 loc = x.get("location") or ""
                 job = J(via, jid, x.get("title"), x.get("company_name"), loc, ext.get("schedule_type", ""), ext.get("salary", ""),
                         apply or x.get("share_link"), desc_txt.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>"), ts, apply,
-                        trhint=bool(TR_CITY.search(loc)))
+                        trhint=bool(TR_CITY.search(loc + " " + (x.get("title") or ""))))
             out.append((jid, job))
         return out, (body.get("serpapi_pagination") or {}).get("next_page_token")
 
