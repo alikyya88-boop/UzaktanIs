@@ -528,6 +528,10 @@ public class Sources {
                 {"remote jobs Turkey", "", "", "1", "1"},
         };
         StringBuilder debug = new StringBuilder();
+        // İlk çalışmada bir kerelik "son 1 ay" (15 günden eskiler zaten atılır), sonra her gün "son 1 hafta"
+        final boolean first = !p.getBoolean("jsFirstDone", false);
+        final String range = first ? "month" : "week";
+        if (first) debug.append("[ilk tarama: 1 ay] ");
         List<Job> out = new ArrayList<>();
         long cut = Db.cutoff();
         java.util.Set<String> seen = new java.util.HashSet<>();
@@ -538,7 +542,7 @@ public class Sources {
                 if (p.getInt("jsUsed", 0) >= 190) return out; // aylık hak bitmek üzere
                 StringBuilder u = new StringBuilder("https://api.openwebninja.com/jsearch/search-v2?query=")
                         .append(URLEncoder.encode(q[0], "UTF-8"))
-                        .append("&date_posted=week");
+                        .append("&date_posted=").append(range);
                 if (!q[1].isEmpty()) u.append("&country=").append(q[1]);
                 if ("1".equals(q[4])) u.append("&work_from_home=true");
                 if (!q[2].isEmpty()) u.append("&language=").append(q[2]);
@@ -599,7 +603,7 @@ public class Sources {
                 if (cursor == null || cursor.isEmpty() || jobs.isEmpty()) break;
             }
         }
-        p.edit().putString("jsDebug", debug.toString()).apply();
+        p.edit().putString("jsDebug", debug.toString()).putBoolean("jsFirstDone", true).apply();
         return out;
     }
 

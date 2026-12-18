@@ -100,7 +100,7 @@ public class SettingsActivity extends Activity {
         Button saveJs = Ui.button(this, "💾 JSearch anahtarını kaydet", Ui.GREEN);
         saveJs.setOnClickListener(v -> {
             String k = jsKey.getText().toString().trim();
-            Engine.prefs(this).edit().putString("jsearchKey", k).putLong("lastJs", 0).apply();
+            Engine.prefs(this).edit().putString("jsearchKey", k).putLong("lastJs", 0).putBoolean("jsFirstDone", false).apply();
             Toast.makeText(this, k.isEmpty() ? "Anahtar silindi" : "Kaydedildi · ⟳ Yenile'ye bas", Toast.LENGTH_LONG).show();
             finish();
         });
