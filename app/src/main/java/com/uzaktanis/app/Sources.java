@@ -585,26 +585,56 @@ public class Sources {
         return out;
     }
 
+    private static okhttp3.OkHttpClient jsClient;
+
+    /**
+     * Önce telefonun normal adres bulucusu (DNS) denenir; bulamazsa (bazı mobil operatörler / reklam
+     * engelleyiciler) Cloudflare ve Google güvenli DNS'i (DNS-over-HTTPS) kullanılır.
+     */
+    static synchronized okhttp3.OkHttpClient jsClient() throws IOException {
+        if (jsClient != null) return jsClient;
+        okhttp3.OkHttpClient boot = new okhttp3.OkHttpClient.Builder()
+                .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build();
+        final okhttp3.dnsoverhttps.DnsOverHttps cf = new okhttp3.dnsoverhttps.DnsOverHttps.Builder().client(boot)
+                .url(okhttp3.HttpUrl.get("https://cloudflare-dns.com/dns-query"))
+                .bootstrapDnsHosts(java.net.InetAddress.getByName("1.1.1.1"), java.net.InetAddress.getByName("1.0.0.1"))
+                .build();
+        final okhttp3.dnsoverhttps.DnsOverHttps gg = new okhttp3.dnsoverhttps.DnsOverHttps.Builder().client(boot)
+                .url(okhttp3.HttpUrl.get("https://dns.google/dns-query"))
+                .bootstrapDnsHosts(java.net.InetAddress.getByName("8.8.8.8"), java.net.InetAddress.getByName("8.8.4.4"))
+                .build();
+        okhttp3.Dns dns = new okhttp3.Dns() {
+            @Override
+            public List<java.net.InetAddress> lookup(String hostname) throws java.net.UnknownHostException {
+                try {
+                    return okhttp3.Dns.SYSTEM.lookup(hostname);
+                } catch (java.net.UnknownHostException e) {
+                    try {
+                        return cf.lookup(hostname);
+                    } catch (java.net.UnknownHostException e2) {
+                        return gg.lookup(hostname);
+                    }
+                }
+            }
+        };
+        jsClient = new okhttp3.OkHttpClient.Builder()
+                .dns(dns)
+                .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                .build();
+        return jsClient;
+    }
+
     static String getWithKey(String u, String key, android.content.SharedPreferences p) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-        c.setConnectTimeout(20000);
-        c.setReadTimeout(60000);
-        c.setRequestProperty("x-api-key", key);
-        c.setRequestProperty("Accept", "application/json");
+        okhttp3.Request req = new okhttp3.Request.Builder().url(u)
+                .header("x-api-key", key).header("Accept", "application/json").build();
+        okhttp3.Response r = jsClient().newCall(req).execute();
         try {
-            int code = c.getResponseCode();
+            int code = r.code();
             // Sunucu cevap verdi: bu istek aylık haktan sayılır
             p.edit().putInt("jsUsed", p.getInt("jsUsed", 0) + 1).apply();
-            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            if (in != null) {
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-                in.close();
-            }
-            String body = b.toString("UTF-8");
-            if (code == 401 || code == 403) throw new IOException("JSearch anahtarı hatalı (" + code + ")");
+            String body = r.body() != null ? r.body().string() : "";
+            if (code == 401 || code == 403) throw new IOException("JSearch anahtarı/aboneliği geçersiz (" + code + ")");
             if (code == 429) throw new IOException("JSearch aylık/saatlik hakkı doldu (429)");
             if (code >= 400) {
                 String msg = body.length() > 160 ? body.substring(0, 160) : body;
@@ -612,7 +642,7 @@ public class Sources {
             }
             return body;
         } finally {
-            c.disconnect();
+            r.close();
         }
     }
 
