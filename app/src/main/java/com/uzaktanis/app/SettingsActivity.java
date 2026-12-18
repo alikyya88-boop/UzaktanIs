@@ -26,9 +26,8 @@ public class SettingsActivity extends Activity {
 
         root.addView(Ui.text(this, "⚙ Ayarlar", 22, Ui.TEXT, true));
 
-        root.addView(Ui.text(this, "İlan filtresi: 🇹🇷 Türkiye sekmesinde Türkiye'yi açıkça yazan ilanlar, 🌍 Dünya sekmesinde "
-                + "ülke/ikamet şartı olmayan ilanlar gösterilir. Başka ülke şartı olan ve şartı belirsiz ilanlar elenir. "
-                + "Staj ilanları hiç gösterilmez.", 13, Ui.MUTED, false), Ui.matchWrap(this, 12));
+        root.addView(Ui.text(this, "İlan filtresi: sadece Türkiye'yi açıkça yazan (Türkiye'den başvuru kabul ettiğini belirten) uzaktan "
+                + "ilanlar gösterilir. Diğerleri ve staj ilanları elenir.", 13, Ui.MUTED, false), Ui.matchWrap(this, 12));
         root.addView(Ui.text(this, "Çeviri için Gemini API anahtarı", 17, Ui.TEXT, true), Ui.matchWrap(this, 16));
         root.addView(Ui.text(this, "Anahtar girersen ilanlar Gemini ile çevrilir: birkaç saniyede, çok daha doğal Türkçe. "
                 + "CallCoach'ta kullandığın anahtarın aynısını kullanabilirsin. Ücretsiz alınır: aşağıdaki düğmeye bas → "

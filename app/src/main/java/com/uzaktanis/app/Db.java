@@ -197,7 +197,6 @@ public class Db extends SQLiteOpenHelper {
         String cut = String.valueOf(newExpiry());
         return new int[]{
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=0 AND added_ts>=? AND elig=2", new String[]{cut}),
-                (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=0 AND added_ts>=? AND elig=1", new String[]{cut}),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=1"),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=3"),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=2")};
@@ -215,7 +214,10 @@ public class Db extends SQLiteOpenHelper {
     private static String untrWhere(boolean gemini, boolean hideBlocked) {
         // Gemini belirsizleri (0) de kontrol eder, belki uygun çıkarlar; telefon çevirisi sadece uygunları çevirir
         return "status!=2 AND added_ts>=?"
-                + (gemini ? " AND elig!=3 AND (title_tr IS NULL OR checked=0)" : " AND (elig IN (1,2) OR status!=0) AND title_tr IS NULL");
+                + (gemini
+                ? " AND (title_tr IS NULL OR checked=0) AND (status!=0 OR elig=2 OR (elig IN (0,1) AND (location LIKE '%turk%'"
+                  + " OR location LIKE '%rkiye%' OR desc_html LIKE '%turk%' OR desc_html LIKE '%rkiye%')))"
+                : " AND (elig=2 OR status!=0) AND title_tr IS NULL");
     }
 
     public int countUntranslated(boolean gemini, boolean hideBlocked) {
@@ -287,7 +289,7 @@ public class Db extends SQLiteOpenHelper {
 
     public int countBlockedSince(long ts) {
         return (int) DatabaseUtils.queryNumEntries(getReadableDatabase(), "jobs",
-                "status=0 AND elig IN (0,3) AND added_ts>=?", new String[]{String.valueOf(ts)});
+                "status=0 AND elig!=2 AND added_ts>=?", new String[]{String.valueOf(ts)});
     }
 
     public void saveHeader(Job j) {
