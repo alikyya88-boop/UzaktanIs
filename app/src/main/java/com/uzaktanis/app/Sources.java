@@ -539,8 +539,8 @@ public class Sources {
                         .append("&work_from_home=true&date_posted=3days");
                 if (!q[2].isEmpty()) u.append("&language=").append(q[2]);
                 if (cursor != null) u.append("&cursor=").append(URLEncoder.encode(cursor, "UTF-8"));
+                p.edit().putInt("jsUsed", p.getInt("jsUsed", 0) + 1).apply(); // denemeyi say (hak korunur)
                 String body = getWithKey(u.toString(), key);
-                p.edit().putInt("jsUsed", p.getInt("jsUsed", 0) + 1).apply();
                 Object root = new org.json.JSONTokener(body).nextValue();
                 List<JSONObject> jobs = new ArrayList<>();
                 collectJobs(root, jobs, 0);
@@ -596,7 +596,10 @@ public class Sources {
             String body = b.toString("UTF-8");
             if (code == 401 || code == 403) throw new IOException("JSearch anahtarı hatalı (" + code + ")");
             if (code == 429) throw new IOException("JSearch aylık/saatlik hakkı doldu (429)");
-            if (code >= 400) throw new IOException("JSearch HTTP " + code);
+            if (code >= 400) {
+                String msg = body.length() > 160 ? body.substring(0, 160) : body;
+                throw new IOException("JSearch HTTP " + code + " " + msg);
+            }
             return body;
         } finally {
             c.disconnect();

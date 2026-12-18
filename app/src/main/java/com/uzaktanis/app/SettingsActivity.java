@@ -94,6 +94,9 @@ public class SettingsActivity extends Activity {
         String month = new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(new java.util.Date());
         int used = month.equals(Engine.prefs(this).getString("jsMonth", "")) ? Engine.prefs(this).getInt("jsUsed", 0) : 0;
         root.addView(Ui.text(this, "Bu ay kullanılan: " + used + " / 200", 13, Ui.MUTED, false), Ui.matchWrap(this, 6));
+        String jsStatus = Engine.prefs(this).getString("jsStatus", "");
+        root.addView(Ui.text(this, "Son JSearch durumu: " + (jsStatus.isEmpty() ? "henüz çalışmadı (⟳ Yenile'ye bas)" : jsStatus),
+                13, jsStatus.startsWith("❌") ? Ui.RED : Ui.MUTED, false), Ui.matchWrap(this, 4));
         Button saveJs = Ui.button(this, "💾 JSearch anahtarını kaydet", Ui.GREEN);
         saveJs.setOnClickListener(v -> {
             String k = jsKey.getText().toString().trim();

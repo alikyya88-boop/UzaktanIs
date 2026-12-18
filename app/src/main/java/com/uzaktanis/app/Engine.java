@@ -76,7 +76,18 @@ public class Engine {
         srcs.add(new Src("Arbeitnow", Sources::arbeitnow));
         srcs.add(new Src("Working Nomads", Sources::workingNomads));
         if (!p.getString("jsearchKey", "").trim().isEmpty() && now - p.getLong("lastJs", 0) > 20 * 3600000L) {
-            srcs.add(new Src("JSearch (LinkedIn/Indeed/Glassdoor)", () -> Sources.jsearch(app)));
+            srcs.add(new Src("JSearch (LinkedIn/Indeed/Glassdoor)", () -> {
+                try {
+                    List<Job> r = Sources.jsearch(app);
+                    prefs(app).edit().putString("jsStatus", "✅ " + Util.date(System.currentTimeMillis())
+                            + " · " + r.size() + " ilan geldi").apply();
+                    return r;
+                } catch (Exception e) {
+                    prefs(app).edit().putString("jsStatus", "❌ " + Util.date(System.currentTimeMillis())
+                            + " · Hata: " + e.getMessage()).apply();
+                    throw e;
+                }
+            }));
         }
         if (now - p.getLong("lastHn", 0) > 6 * 3600000L) srcs.add(new Src("Hacker News", Sources::hackerNews));
 
@@ -166,6 +177,7 @@ public class Engine {
         if (companies > 0) m += " + " + okCompanies + " şirket tarandı";
         else m += " (şirket sayfaları Wi-Fi'da taranır)";
         if (removed > 0) m += " · " + removed + " eski ilan otomatik silindi";
+        for (String f : failed) if (f.startsWith("JSearch")) m += " · ⚠ JSearch çalışmadı (ayrıntı: ⚙)";
         if (failed.size() > 4) m += " · " + failed.size() + " siteye şu an ulaşılamadı";
         else if (!failed.isEmpty()) m += " · Ulaşılamadı: " + android.text.TextUtils.join(", ", failed);
         return m;
