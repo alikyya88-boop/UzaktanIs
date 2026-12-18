@@ -26,6 +26,15 @@ public class SettingsActivity extends Activity {
 
         root.addView(Ui.text(this, "⚙ Ayarlar", 22, Ui.TEXT, true));
 
+        Button report = Ui.button(this, "📊 Kaynak raporunu kopyala", Ui.ACCENT);
+        report.setOnClickListener(v -> {
+            String txt = Db.get(this).sourceReport() + "\nJSearch: " + Engine.prefs(this).getString("jsStatus", "-");
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Kaynak raporu", txt));
+            Toast.makeText(this, "Rapor kopyalandı – Claude sohbetine yapıştır", Toast.LENGTH_LONG).show();
+        });
+        root.addView(report, Ui.matchWrap(this, 12));
+
         root.addView(Ui.text(this, "İlan filtresi: sadece Türkiye'yi açıkça yazan (Türkiye'den başvuru kabul ettiğini belirten) uzaktan "
                 + "ilanlar gösterilir. Diğerleri ve staj ilanları elenir.", 13, Ui.MUTED, false), Ui.matchWrap(this, 12));
         root.addView(Ui.text(this, "Çeviri için Gemini API anahtarı", 17, Ui.TEXT, true), Ui.matchWrap(this, 16));

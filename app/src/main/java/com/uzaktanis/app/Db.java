@@ -279,6 +279,41 @@ public class Db extends SQLiteOpenHelper {
         return keys.size();
     }
 
+    /** Kaynak raporu: her kaynak için toplam / Türkiye sekmesi / gizli / favori / başvuru / elendi */
+    public String sourceReport() {
+        SQLiteDatabase d = getReadableDatabase();
+        String cut = String.valueOf(newExpiry());
+        Cursor c = d.rawQuery("SELECT CASE WHEN key LIKE 'jsearch:%' THEN 'JSearch→' || source ELSE source END AS src, "
+                + "COUNT(*), "
+                + "SUM(CASE WHEN status=0 AND elig=2 AND added_ts>=? THEN 1 ELSE 0 END), "
+                + "SUM(CASE WHEN status=0 AND elig!=2 THEN 1 ELSE 0 END), "
+                + "SUM(CASE WHEN status=1 THEN 1 ELSE 0 END), "
+                + "SUM(CASE WHEN status=3 THEN 1 ELSE 0 END), "
+                + "SUM(CASE WHEN status=2 THEN 1 ELSE 0 END) "
+                + "FROM jobs GROUP BY src ORDER BY 3 DESC, 2 DESC", new String[]{cut});
+        StringBuilder b = new StringBuilder();
+        b.append("UZAKTAN İŞ – KAYNAK RAPORU (").append(Util.date(System.currentTimeMillis())).append(")\n");
+        b.append("kaynak | toplam | 🇹🇷 | gizli | fav | başvuru | elendi\n");
+        long[] t = new long[6];
+        int n = 0;
+        try {
+            while (c.moveToNext()) {
+                n++;
+                b.append(c.getString(0)).append(" | ");
+                for (int i = 1; i <= 6; i++) {
+                    long v = c.getLong(i);
+                    t[i - 1] += v;
+                    b.append(v).append(i < 6 ? " | " : "\n");
+                }
+            }
+        } finally {
+            c.close();
+        }
+        b.append("TOPLAM (").append(n).append(" kaynak) | ");
+        for (int i = 0; i < 6; i++) b.append(t[i]).append(i < 5 ? " | " : "\n");
+        return b.toString();
+    }
+
     /** JSearch ilanlarının durumu (teşhis): Türkiye sekmesinde / elenen / favori-başvuru-elendi */
     public String jsearchSummary() {
         SQLiteDatabase d = getReadableDatabase();
