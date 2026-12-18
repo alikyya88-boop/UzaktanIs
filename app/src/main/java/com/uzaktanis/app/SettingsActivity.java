@@ -28,7 +28,8 @@ public class SettingsActivity extends Activity {
 
         Button report = Ui.button(this, "📊 Kaynak raporunu kopyala", Ui.ACCENT);
         report.setOnClickListener(v -> {
-            String txt = Db.get(this).sourceReport() + "\nJSearch: " + Engine.prefs(this).getString("jsStatus", "-");
+            String txt = Db.get(this).sourceReport() + "\nBulut: " + Engine.prefs(this).getString("cloudStatus", "-")
+                    + "\nUlaşma kontrolü: " + Engine.prefs(this).getString("cloudCheck", "-");
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Kaynak raporu", txt));
             Toast.makeText(this, "Rapor kopyalandı – Claude sohbetine yapıştır", Toast.LENGTH_LONG).show();
@@ -37,6 +38,9 @@ public class SettingsActivity extends Activity {
         String cs = Engine.prefs(this).getString("cloudStatus", "");
         root.addView(Ui.text(this, "☁ Bulut taraması (GitHub, 6 saatte bir): " + (cs.isEmpty() ? "henüz indirilmedi (⟳ Yenile)" : cs),
                 13, cs.startsWith("❌") ? Ui.RED : Ui.MUTED, false), Ui.matchWrap(this, 4));
+        String cc = Engine.prefs(this).getString("cloudCheck", "");
+        if (!cc.isEmpty()) root.addView(Ui.text(this, "🔎 Ulaşma kontrolü: " + cc, 13,
+                cc.contains("❌") || cc.contains("⚠") ? Ui.AMBER : Ui.GREEN, false), Ui.matchWrap(this, 4));
 
         root.addView(Ui.text(this, "İlan filtresi: sadece Türkiye'yi açıkça yazan (Türkiye'den başvuru kabul ettiğini belirten) uzaktan "
                 + "ilanlar gösterilir. Diğerleri ve staj ilanları elenir.", 13, Ui.MUTED, false), Ui.matchWrap(this, 12));

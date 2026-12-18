@@ -95,6 +95,7 @@ public class Engine {
             j.descHtml = x.optString("d");
             j.pubTs = x.optLong("ts", now);
             j.elig = x.optInt("e", Elig.UNKNOWN);
+            j.checked = j.elig == Elig.TURKEY ? 1 : 0; // bulut doğruladı: Gemini sadece çevirsin
             if (j.key.isEmpty() || j.title.isEmpty() || j.url.isEmpty()) continue;
             if (Job.isInternship(j.title, j.jobType)) continue;
             if (j.pubTs < Db.cutoff()) continue;
@@ -103,6 +104,8 @@ public class Engine {
         Db db = Db.get(app);
         int removed = db.cleanup();
         int added = db.insertAll(all, now);
+        String check = db.reconcileCloud(all);
+        p.edit().putString("cloudCheck", check).apply();
         int tr = 0;
         for (Job j : all) if (j.elig == Elig.TURKEY) tr++;
         String hhmm = new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US).format(new java.util.Date(gen));
@@ -282,7 +285,7 @@ public class Engine {
                 if (j.titleTr == null || j.titleTr.equals(j.title)) j.titleTr = t.isEmpty() ? j.title : t;
                 if (j.locTr == null || j.locTr.isEmpty()) j.locTr = o == null ? null : o.optString("l", null);
                 j.lang = "gem";
-                if (o != null) {
+                if (o != null && !(j.elig == Elig.TURKEY && j.checked == 1)) { // bulutun doğruladığını Gemini düşürmez
                     int e = Elig.fromGemini(o.optString("e", "?"), j.elig);
                     String n = o.optString("n", "");
                     j.eligNote = e == Elig.BLOCKED ? (n.isEmpty() ? j.eligNote : n) : null;

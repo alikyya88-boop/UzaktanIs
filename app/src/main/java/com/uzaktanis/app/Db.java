@@ -111,6 +111,7 @@ public class Db extends SQLiteOpenHelper {
                 v.put("added_ts", now);
                 v.put("elig", j.elig);
                 v.put("elig_note", j.eligNote);
+                v.put("checked", j.checked);
                 v.put("status", NEW);
                 d.insertWithOnConflict("jobs", null, v, SQLiteDatabase.CONFLICT_IGNORE);
             }
@@ -228,7 +229,7 @@ public class Db extends SQLiteOpenHelper {
     public List<Job> untranslated(int n, boolean gemini, boolean hideBlocked) {
         List<Job> out = new ArrayList<>();
         Cursor c = getReadableDatabase().query("jobs",
-                new String[]{"key", "title", "location", "desc_html", "title_tr", "loc_tr", "elig", "elig_note"},
+                new String[]{"key", "title", "location", "desc_html", "title_tr", "loc_tr", "elig", "elig_note", "checked"},
                 untrWhere(gemini, hideBlocked), new String[]{String.valueOf(newExpiry())}, null, null, "pub_ts DESC",
                 String.valueOf(n));
         try {
@@ -277,6 +278,57 @@ public class Db extends SQLiteOpenHelper {
             d.endTransaction();
         }
         return keys.size();
+    }
+
+    /**
+     * Bulut ilanlarını telefondaki kayıtla eşler:
+     *  - Daha önce başka sınıfla (gizli) kaydedilmiş ama bulutun Türkiye dediği ilanları 🇹🇷'ye yükseltir.
+     *  - Her bulut ilanının telefonda nerede olduğunu sayar (ulaşma kontrolü).
+     */
+    public String reconcileCloud(List<Job> cloud) {
+        SQLiteDatabase d = getWritableDatabase();
+        long exp = newExpiry();
+        int inTab = 0, handled = 0, deleted = 0, hidden = 0, missing = 0, upgraded = 0;
+        android.database.sqlite.SQLiteStatement up = d.compileStatement(
+                "UPDATE jobs SET elig=2, elig_note=NULL, checked=1 WHERE (key=? OR dupkey=?) AND status=0 AND elig!=2");
+        d.beginTransaction();
+        try {
+            for (Job j : cloud) {
+                if (j.elig != Elig.TURKEY) continue;
+                up.bindString(1, j.key);
+                up.bindString(2, j.dupKey == null ? "" : j.dupKey);
+                upgraded += up.executeUpdateDelete();
+            }
+            d.setTransactionSuccessful();
+        } finally {
+            d.endTransaction();
+        }
+        for (Job j : cloud) {
+            if (j.elig != Elig.TURKEY) continue;
+            Cursor c = d.rawQuery("SELECT status, elig, added_ts FROM jobs WHERE key=? OR dupkey=? LIMIT 1",
+                    new String[]{j.key, j.dupKey == null ? "" : j.dupKey});
+            try {
+                if (c.moveToFirst()) {
+                    int st = c.getInt(0), el = c.getInt(1);
+                    long added = c.getLong(2);
+                    if (st != 0) handled++;
+                    else if (el == 2 && added >= exp) inTab++;
+                    else hidden++;
+                } else {
+                    long n = DatabaseUtils.queryNumEntries(d, "seen", "key=? OR dupkey=?",
+                            new String[]{j.key, j.dupKey == null ? "" : j.dupKey});
+                    if (n > 0) deleted++; else missing++;
+                }
+            } finally {
+                c.close();
+            }
+        }
+        int total = inTab + handled + deleted + hidden + missing;
+        String r = "Buluttaki " + total + " 🇹🇷 ilan → sekmede " + inTab + " · favori/başvuru/elendi " + handled
+                + " · daha önce silinmiş " + deleted + (hidden > 0 ? " · ⚠ gizli " + hidden : "")
+                + (missing > 0 ? " · ❌ eksik " + missing : " · eksik yok ✅");
+        if (upgraded > 0) r += " · " + upgraded + " ilan düzeltilip sekmeye alındı";
+        return r;
     }
 
     /** Kaynak raporu: her kaynak için toplam / Türkiye sekmesi / gizli / favori / başvuru / elendi */

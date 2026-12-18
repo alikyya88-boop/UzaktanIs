@@ -224,6 +224,94 @@ def ashby(s):
                          x.get("descriptionHtml"), ts, x.get("applyUrl", "")))
     return out
 
+# ---------------- Ek kariyer sistemleri (resmî, herkese açık ilan API'leri) ----------------
+TR_COUNTRY = re.compile(r"(?i)^(tr|tur|turkey|türkiye|turkiye)$")
+
+def workable(s):
+    o = json.loads(get(f"https://apply.workable.com/api/v1/widget/accounts/{s}"))
+    out = []
+    for x in o.get("jobs") or []:
+        ts = iso(x.get("published_on") or x.get("created_at"))
+        if ts and ts < CUT: continue
+        ts = ts or NOW
+        loc = ", ".join(filter(None, [x.get("city"), x.get("state"), x.get("country")]))
+        remote = bool(x.get("telecommuting")) or looks_remote(loc + " " + (x.get("title") or "") + " " + (x.get("workplace") or ""))
+        if not remote: continue
+        tr = bool(TR_COUNTRY.match((x.get("country") or "").strip())) or bool(TRWORD.search(loc))
+        out.append(J("workable", f"{s}/{x.get('shortcode')}", x.get("title"), o.get("name") or s, loc or "Remote", x.get("employment_type"), "",
+                     x.get("url") or x.get("shortlink"), x.get("description") or "", ts, x.get("application_url", ""), trhint=tr))
+    return out
+
+def smartrecruiters(s):
+    o = json.loads(get(f"https://api.smartrecruiters.com/v1/companies/{s}/postings?limit=100"))
+    out = []
+    for x in o.get("content") or []:
+        ts = iso(x.get("releasedDate"))
+        if ts < CUT: continue
+        L = x.get("location") or {}
+        loc = L.get("fullLocation") or ", ".join(filter(None, [L.get("city"), L.get("country")]))
+        if not (L.get("remote") or looks_remote(loc + " " + (x.get("name") or ""))): continue
+        tr = bool(TR_COUNTRY.match((L.get("country") or "").strip())) or bool(TRWORD.search(loc))
+        url = f"https://jobs.smartrecruiters.com/{s}/{x.get('id')}"
+        out.append(J("smartrecruiters", f"{s}/{x.get('id')}", x.get("name"), (x.get("company") or {}).get("name") or s, loc,
+                     (x.get("typeOfEmployment") or {}).get("label", ""), "", url, "", ts, url, trhint=tr))
+    return out
+
+def recruitee(s):
+    o = json.loads(get(f"https://{s}.recruitee.com/api/offers/"))
+    out = []
+    for x in o.get("offers") or []:
+        ts = iso(x.get("published_at") or x.get("created_at"))
+        if ts < CUT: continue
+        loc = x.get("location") or ", ".join(filter(None, [x.get("city"), x.get("country")]))
+        if not (x.get("remote") or looks_remote(loc + " " + (x.get("title") or ""))): continue
+        tr = bool(TR_COUNTRY.match((x.get("country_code") or "").strip())) or bool(TRWORD.search(loc + " " + (x.get("country") or "")))
+        out.append(J("recruitee", f"{s}/{x.get('id')}", x.get("title"), x.get("company_name") or s, loc, x.get("employment_type_code"), "",
+                     x.get("careers_url"), (x.get("description") or "") + (x.get("requirements") or ""), ts, x.get("careers_apply_url", ""), trhint=tr))
+    return out
+
+ATS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby, "workable": workable,
+       "smartrecruiters": smartrecruiters, "recruitee": recruitee}
+
+def slug_variants(name):
+    n = (name or "").lower()
+    n = re.sub(r"\b(inc|llc|ltd|gmbh|bv|b\.v|sa|s\.a|corp|corporation|co|limited|a\.ş|aş|teknoloji|technologies|technology|labs|group|holding)\b\.?", "", n)
+    words = re.findall(r"[a-z0-9çğıöşü]+", n)
+    tr = str.maketrans("çğıöşü", "cgiosu")
+    words = [w.translate(tr) for w in words]
+    if not words: return []
+    v = ["".join(words), "-".join(words)]
+    if len(words) > 1: v.append(words[0])
+    return list(dict.fromkeys(x for x in v if len(x) >= 3))
+
+def discover(companies, state, known):
+    """Türkiye ilanı olan şirketlerin kendi kariyer sistemlerini bulur (haftada bir yeniden dener)."""
+    disc = state.setdefault("ats", {})
+    miss = state.setdefault("ats_miss", {})
+    week = NOW - 7 * 86400
+    probes = []
+    for comp in companies:
+        if comp in disc or miss.get(comp, 0) > week: continue
+        for slug in slug_variants(comp):
+            for kind in ATS:
+                if (kind, slug) in known: continue
+                probes.append((comp, kind, slug))
+    found = {}
+    def probe(t):
+        comp, kind, slug = t
+        try:
+            ATS[kind](slug); return t
+        except Exception:
+            return None
+    with cf.ThreadPoolExecutor(24) as ex:
+        for r in ex.map(probe, probes):
+            if r: found.setdefault(r[0], []).append([r[1], r[2]])
+    for comp in companies:
+        if comp in disc: continue
+        if comp in found: disc[comp] = found[comp]
+        else: miss[comp] = NOW
+    return len(probes), sum(len(v) for v in found.values())
+
 # ---------------- JSearch (LinkedIn, Indeed, Glassdoor, Kariyer.net… Google for Jobs üzerinden) ----------------
 # [sorgu, ülke, dil, sayfa, uzaktan-filtresi]
 JS_QUERIES = [
@@ -301,9 +389,16 @@ def main():
              "We Work Remotely": lambda: rss("wwr", "https://weworkremotely.com/remote-jobs.rss", True)}
     for r in cfg["rss"]:
         tasks["RSS: " + r["name"]] = (lambda n=r["name"], u=r["url"], ro=r["remoteOnly"]: rss(n, u, ro))
-    for k, fn in (("greenhouse", greenhouse), ("lever", lever), ("ashby", ashby)):
-        for s in cfg[k]:
-            tasks[f"{k}:{s}"] = (lambda s=s, fn=fn: fn(s))
+    known = set()
+    for k in ("greenhouse", "lever", "ashby", "workable", "smartrecruiters", "recruitee"):
+        for s in cfg.get(k, []):
+            known.add((k, s))
+            tasks[f"{k}:{s}"] = (lambda s=s, fn=ATS[k]: fn(s))
+    for comp, boards in state.get("ats", {}).items():
+        for k, s in boards:
+            if (k, s) in known: continue
+            known.add((k, s))
+            tasks[f"{k}:{s} (keşif)"] = (lambda s=s, fn=ATS[k]: fn(s))
     stats, results = {}, {}
     with cf.ThreadPoolExecutor(12) as ex:
         fut = {ex.submit(fn): n for n, fn in tasks.items()}
@@ -338,6 +433,11 @@ def main():
                             "d": d[:12000], "ts": j["ts"], "e": e}
         st.update(c)
 
+    # Keşif: Türkiye ilanı veren şirketlerin kendi kariyer sayfaları (bir sonraki taramada taranır)
+    tr_companies = sorted({j["c"] for j in jobs.values() if j["e"] == 2 and j["c"]})
+    tried, hits = discover(tr_companies, state, known)
+    stats["_keşif"] = {"şirket": len(tr_companies), "deneme": tried, "yeni_bulunan_sayfa": hits,
+                       "toplam_keşfedilen": sum(len(v) for v in state.get("ats", {}).values())}
     gen = int(NOW * 1000)
     json.dump({"generated": gen, "count": len(jobs), "jobs": list(jobs.values())}, open(os.path.join(OUT, "jobs.json"), "w"), ensure_ascii=False)
     json.dump({"generated": gen, "sources": stats, "dups": dups}, open(os.path.join(OUT, "report.json"), "w"), ensure_ascii=False, indent=1)
@@ -346,9 +446,11 @@ def main():
 
     # İnsan okunur rapor
     ok = {k: v for k, v in stats.items() if "raw" in v}
-    err = {k: v for k, v in stats.items() if "err" in v}
+    kesif = stats.get("_keşif", {})
+    err = {k: v for k, v in stats.items() if "err" in v and not k.startswith("_")}
     L = [f"# Uzaktan İş – Bulut tarama raporu", f"Tarih: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC", "",
          f"**Telefona giden ilan (🇹🇷 + Gemini'ye aday): {len(jobs)}** · tekrar ayıklanan: {dups}", "",
+         f"Şirket keşfi: {kesif}", "",
          "| Kaynak | Toplam (15 gün, uzaktan) | 🇹🇷 Türkiye | Aday | Ülke şartı yok | Belirsiz | Başka ülke | Staj |", "|---|---|---|---|---|---|---|---|"]
     for k, v in sorted(ok.items(), key=lambda x: (-x[1]["tr"], -x[1]["raw"])):
         L.append(f"| {k} | {v['raw']} | {v['tr']} | {v['candidate']} | {v['ok']} | {v['unknown']} | {v['blocked']} | {v['intern']} |")
