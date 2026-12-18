@@ -522,8 +522,10 @@ public class Sources {
         // [arama, ülke, dil, sayfa, sadece-uzaktan filtresi]
         // Not: country=tr + work_from_home + 3 gün çok dar kaldı (0 sonuç); aramalar genişletildi.
         String[][] queries = {
-                {"remote", "tr", "", "2", "1"},
-                {"uzaktan", "tr", "tr", "1", "0"},
+                // Test (18.12): "remote"+tr+work_from_home = 0 sonuç → JSearch'ün uzaktan filtresi TR'de çalışmıyor,
+                // uzaktan kontrolü uygulama yapıyor. Günde 5 istek ≈ ayda 150 (sınır 200).
+                {"remote", "tr", "", "1", "0"},
+                {"uzaktan", "tr", "tr", "2", "0"},
                 {"evden çalışma", "tr", "tr", "1", "0"},
                 {"remote jobs Turkey", "", "", "1", "1"},
         };
