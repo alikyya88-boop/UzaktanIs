@@ -80,7 +80,7 @@ public class Engine {
                 try {
                     List<Job> r = Sources.jsearch(app);
                     prefs(app).edit().putString("jsStatus", "✅ " + Util.date(System.currentTimeMillis())
-                            + " · " + r.size() + " ilan geldi").apply();
+                            + " · " + r.size() + " ilan geldi (" + prefs(app).getString("jsDebug", "") + ")").apply();
                     return r;
                 } catch (Exception e) {
                     prefs(app).edit().putString("jsStatus", "❌ " + Util.date(System.currentTimeMillis())

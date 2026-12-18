@@ -519,12 +519,15 @@ public class Sources {
         String month = new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(new java.util.Date());
         if (!month.equals(p.getString("jsMonth", ""))) p.edit().putString("jsMonth", month).putInt("jsUsed", 0).apply();
 
-        // [arama, ülke, dil, sayfa sayısı]
+        // [arama, ülke, dil, sayfa, sadece-uzaktan filtresi]
+        // Not: country=tr + work_from_home + 3 gün çok dar kaldı (0 sonuç); aramalar genişletildi.
         String[][] queries = {
-                {"remote jobs in Turkey", "tr", "", "2"},
-                {"uzaktan çalışma iş ilanları", "tr", "tr", "1"},
-                {"remote work from home Türkiye", "tr", "en", "1"},
+                {"remote", "tr", "", "2", "1"},
+                {"uzaktan", "tr", "tr", "1", "0"},
+                {"evden çalışma", "tr", "tr", "1", "0"},
+                {"remote jobs Turkey", "", "", "1", "1"},
         };
+        StringBuilder debug = new StringBuilder();
         List<Job> out = new ArrayList<>();
         long cut = Db.cutoff();
         java.util.Set<String> seen = new java.util.HashSet<>();
@@ -535,8 +538,9 @@ public class Sources {
                 if (p.getInt("jsUsed", 0) >= 190) return out; // aylık hak bitmek üzere
                 StringBuilder u = new StringBuilder("https://api.openwebninja.com/jsearch/search-v2?query=")
                         .append(URLEncoder.encode(q[0], "UTF-8"))
-                        .append("&country=").append(q[1])
-                        .append("&work_from_home=true&date_posted=3days");
+                        .append("&date_posted=week");
+                if (!q[1].isEmpty()) u.append("&country=").append(q[1]);
+                if ("1".equals(q[4])) u.append("&work_from_home=true");
                 if (!q[2].isEmpty()) u.append("&language=").append(q[2]);
                 if (cursor != null) u.append("&cursor=").append(URLEncoder.encode(cursor, "UTF-8"));
                 String body = null;
@@ -552,9 +556,22 @@ public class Sources {
                 Object root = new org.json.JSONTokener(body).nextValue();
                 List<JSONObject> jobs = new ArrayList<>();
                 collectJobs(root, jobs, 0);
+                if (debug.length() > 0) debug.append(" | ");
+                debug.append(q[0]).append(':').append(jobs.size());
+                if (jobs.isEmpty() && body.length() > 0 && !debug.toString().contains("{"))
+                    debug.append(" ").append(body.length() > 120 ? body.substring(0, 120) : body);
                 for (JSONObject x : jobs) {
                     String id = s(x, "job_id");
                     if (id.isEmpty() || !seen.add(id)) continue;
+                    if (!"1".equals(q[4])) {
+                        // uzaktan filtresi olmadan arandı: ilan gerçekten uzaktan mı?
+                        String blob = (s(x, "job_title") + " " + s(x, "work_arrangement") + " "
+                                + s(x, "job_description")).toLowerCase(java.util.Locale.ROOT);
+                        boolean remote = x.optBoolean("job_is_remote", false) || blob.contains("remote")
+                                || blob.contains("uzaktan") || blob.contains("evden çalış") || blob.contains("home office")
+                                || blob.contains("work from home");
+                        if (!remote || blob.contains("hybrid") || blob.contains("hibrit")) continue;
+                    }
                     long ts = Util.epoch(x.optLong("job_posted_at_timestamp", 0));
                     if (ts == 0) ts = Util.iso(s(x, "job_posted_at_datetime_utc"));
                     if (ts == 0) ts = System.currentTimeMillis(); // tarih yoksa: son 3 günlük aramadan geldi
@@ -582,6 +599,7 @@ public class Sources {
                 if (cursor == null || cursor.isEmpty() || jobs.isEmpty()) break;
             }
         }
+        p.edit().putString("jsDebug", debug.toString()).apply();
         return out;
     }
 
