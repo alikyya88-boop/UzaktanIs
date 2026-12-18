@@ -7,7 +7,9 @@ public class Job {
     public String key, dupKey, source, title, company, location, jobType, salary, url, applyUrl = "", descHtml;
     public long pubTs, addedTs, appliedTs, statusTs;
     public int status;
-    public String titleTr, locTr, descTr, lang;
+    public String titleTr, locTr, descTr, lang, eligNote;
+    public int elig = Elig.PENDING;
+    public int checked;
 
     public static Job make(String source, String id, String title, String company, String location,
                            String jobType, String salary, String url, String desc, long pubTs) {

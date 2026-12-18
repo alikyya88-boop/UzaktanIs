@@ -223,21 +223,44 @@ public class Gemini {
                 .put("parts", new JSONArray().put(new JSONObject().put("text", text)));
     }
 
-    /** İlan metnini Türkçeye çevirir (biçimi korur). */
-    public String translateJob(String text) throws Exception {
-        String sys = "You are a professional translator. Translate the job posting the user sends into natural, fluent Turkish. "
-                + "Keep the same paragraphs, line breaks, bullet points and headings. Keep company names, product names, "
-                + "technologies, URLs and e-mail addresses unchanged. Do not add, summarize or omit anything. "
-                + "Output only the Turkish translation.";
-        return generate(sys, new JSONArray().put(msg("user", text)), false, 0.2);
+    /** İlan metnini Türkçeye çevirir ve Türkiye'den başvurulabilirliği kontrol eder.
+     *  Dönüş: {"translation": "...", "e": "tr|ok|no|?", "n": "kısa Türkçe gerekçe"} */
+    public JSONObject translateJob(String text) throws Exception {
+        String sys = "You are a professional translator and job-eligibility checker. The user sends a job posting.\n"
+                + "1) Translate it into natural, fluent Turkish. Keep the same paragraphs, line breaks, bullet points and "
+                + "headings. Keep company names, product names, technologies, URLs and e-mail addresses unchanged. "
+                + "Do not add, summarize or omit anything.\n"
+                + ELIG_RULES
+                + "Return JSON: {\"translation\": \"...\", \"e\": \"tr|ok|no|?\", \"n\": \"...\"}";
+        String out = generate(sys, new JSONArray().put(msg("user", text)), true, 0.2).trim();
+        int a = out.indexOf('{'), b = out.lastIndexOf('}');
+        if (a >= 0 && b > a) out = out.substring(a, b + 1);
+        try {
+            return new JSONObject(out);
+        } catch (Exception e) {
+            return new JSONObject().put("translation", out).put("e", "?");
+        }
     }
 
-    /** Başlık + konum listesini toplu çevirir. Girdi/çıktı: [{"i":0,"t":"title","l":"location"}] */
+    static final String ELIG_RULES = "Decide whether a person who lives in Turkey (Türkiye) can apply (field e): "
+            + "'tr' = Turkey is explicitly allowed or listed; 'ok' = fully remote with no country, residency, citizenship or "
+            + "work-authorization restriction (worldwide/anywhere, or EMEA/regions that include Turkey); 'no' = the job requires "
+            + "living in, being located in, being a citizen of, or being authorized to work in specific countries or regions "
+            + "that do not include Turkey (e.g. US only, Canada, UK, EU/EEA work permit, LATAM, Chile, India); '?' = unclear. "
+            + "Time-zone overlap alone is not a restriction. Field n: when e is 'no', a very short Turkish reason such as "
+            + "\"Sadece ABD'de ikamet edenler\" or \"Şili'de ikamet şartı\"; otherwise empty.\n";
+
+    /** Başlık + konum listesini toplu çevirir ve uygunluk kontrolü yapar.
+     *  Girdi: [{"i":0,"t":"title","l":"location","r":"konum şartı geçen cümleler"}]
+     *  Çıktı: [{"i":0,"t":"...","l":"...","e":"tr|ok|no|?","n":"..."}] */
     public JSONArray translateHeaders(JSONArray items) throws Exception {
-        String sys = "Translate job titles (t) and locations (l) into natural Turkish. Return a JSON array with the same "
-                + "objects and the same \"i\" values: [{\"i\":0,\"t\":\"...\",\"l\":\"...\"}]. Keep company names, "
+        String sys = "For each item: translate the job title (t) and location (l) into natural Turkish. Keep company names, "
                 + "technology names and common English job terms that Turkish professionals also use (e.g. Frontend, DevOps) "
-                + "where natural. Translate \"Remote\" as \"Uzaktan\", \"Worldwide/Anywhere\" as \"Dünya geneli\". Empty stays empty.";
+                + "where natural. Translate \"Remote\" as \"Uzaktan\", \"Worldwide/Anywhere\" as \"Dünya geneli\". "
+                + "Empty stays empty. Field r holds sentences from the posting about location/residency (may be empty).\n"
+                + ELIG_RULES
+                + "Return a JSON array with the same \"i\" values: [{\"i\":0,\"t\":\"...\",\"l\":\"...\",\"e\":\"ok\",\"n\":\"\"}]. "
+                + "Do not include r in the output.";
         String out = generate(sys, new JSONArray().put(msg("user", items.toString())), true, 0.2);
         out = out.trim();
         int a = out.indexOf('['), b = out.lastIndexOf(']');

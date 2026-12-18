@@ -1,0 +1,122 @@
+package com.uzaktanis.app;
+
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/**
+ * Türkiye'den başvurulabilir mi? (telefon içinde hızlı ön kontrol; Gemini varsa o da ayrıca bakar)
+ * Kodlar: -1 bakılmadı, 0 belirsiz, 1 ülke şartı yok, 2 Türkiye açıkça dahil, 3 başka ülkede ikamet/çalışma izni şartı.
+ */
+public class Elig {
+    public static final int PENDING = -1, UNKNOWN = 0, OK = 1, TURKEY = 2, BLOCKED = 3;
+
+    // Türkiye dışı ülke/bölge adları (İngilizce, ilanlarda geçtiği haliyle)
+    static final String C = "(?:the )?(?:u\\.s\\.a?\\.?|usa|us|united states(?: of america)?|america|north america|canada|mexico"
+            + "|latam|latin america|south america|central america|brazil|argentina|chile|colombia|peru|uruguay|costa rica"
+            + "|uk|u\\.k\\.|united kingdom|great britain|britain|england|scotland|ireland|germany|france|spain|portugal|italy"
+            + "|netherlands|belgium|switzerland|austria|poland|romania|czech(?: republic)?|hungary|greece|sweden|norway|denmark"
+            + "|finland|india|pakistan|bangladesh|philippines|indonesia|vietnam|malaysia|singapore|japan|korea|china|taiwan"
+            + "|australia|new zealand|apac|asia|africa|nigeria|kenya|south africa|egypt|israel|uae|dubai|saudi arabia"
+            + "|european union|eu|eea)";
+
+    static final Pattern TURKEY_P = Pattern.compile("\\b(turkey|türkiye|turkiye|istanbul|ankara|izmir|turkish)\\b");
+    static final Pattern WORLD_P = Pattern.compile("(worldwide|anywhere|global(ly)?\\b|work from anywhere|any country"
+            + "|no location restriction|location[- ]independent|all countries|international|\\bemea\\b)");
+    static final Pattern LOC_BLOCK = Pattern.compile("\\b" + C + "(?![a-z])");
+    static final Pattern US_STATE = Pattern.compile("\\b(california|new york|texas|florida|washington|illinois|massachusetts"
+            + "|colorado|georgia|virginia|ny|ca|tx|fl|wa|nyc|san francisco|los angeles|seattle|boston|chicago|austin"
+            + "|toronto|vancouver|london|berlin|paris|madrid|lisbon|amsterdam|dublin|warsaw|bangalore|manila|sydney"
+            + "|santiago|são paulo|sao paulo|buenos aires|bogota|bogotá)\\b");
+
+    static final Pattern DESC_BLOCK = Pattern.compile(
+            "((must|should|need to|required to|have to)( currently)? (be )?(reside|resident|located|based|live|living|physically located)"
+                    + "( in| within| out of)? " + C + "(?![a-z]))"
+                    + "|((reside|resident|residing|located|based|living) (in|within) " + C + "(?![a-z])[^.]{0,40}(required|only|must))"
+                    + "|((legally )?(authori[sz]ed|eligible|permitted) to work (in|within|for) " + C + "(?![a-z]))"
+                    + "|(\\b" + C + " (citizens?|residents?|work authori[sz]ation)( only)?\\b[^.]{0,30}(required|only|must))"
+                    + "|(only (accepting|considering|hiring|open to)[^.]{0,30}(candidates|applicants|residents|people)? ?(from|in|located in|based in) " + C + "(?![a-z]))"
+                    + "|(open (only )?to (candidates|applicants|residents)[^.]{0,20}(in|of|from) " + C + "(?![a-z]))"
+                    + "|(\\b" + C + "[- ]based (candidates|applicants|only)\\b)"
+                    + "|(this (role|position|job) is (only )?(open|available) (only )?(to|in|for)[^.]{0,30}" + C + "(?![a-z]))");
+
+    /** Job'un elig ve eligNote alanlarını doldurur. */
+    public static void classify(Job j) {
+        String loc = j.location == null ? "" : j.location.toLowerCase(Locale.ROOT);
+        String desc = Util.plain(j.descHtml).toLowerCase(Locale.ROOT);
+        int[] r = classify(loc, desc);
+        j.elig = r[0];
+        j.eligNote = r[0] == BLOCKED ? note(loc) : null;
+    }
+
+    static int[] classify(String loc, String desc) {
+        // 1) Konum alanı
+        if (TURKEY_P.matcher(loc).find()) return new int[]{TURKEY};
+        boolean world = WORLD_P.matcher(loc).find();
+        String locNoRemote = loc.replaceAll("(?i)remote|uzaktan|\\(|\\)|-|,|/|only|\\s+", " ").trim();
+        boolean locNamesPlace = LOC_BLOCK.matcher(loc).find() || US_STATE.matcher(loc).find();
+        // 2) Açıklama
+        if (TURKEY_P.matcher(desc).find() && desc.matches("(?s).*(turkey|türkiye|turkiye)[^.]{0,80}(eligible|welcome|open|hire|hiring|candidates|applicants|countries|based).*")) {
+            return new int[]{TURKEY};
+        }
+        if (DESC_BLOCK.matcher(desc).find()) return new int[]{BLOCKED};
+        if (world) return new int[]{OK};
+        if (locNamesPlace && !locNoRemote.isEmpty()) return new int[]{BLOCKED};
+        if (WORLD_P.matcher(desc).find()) return new int[]{OK};
+        return new int[]{UNKNOWN};
+    }
+
+    static String note(String loc) {
+        if (loc == null || loc.trim().isEmpty()) return "Başka ülkede ikamet/çalışma izni şartı var";
+        return "Konum şartı: " + loc;
+    }
+
+    /** Gemini'ye gönderilecek, ikamet/konum şartı geçen cümleler (kota tasarrufu için sadece bunlar). */
+    public static String snippet(String plain, int max) {
+        if (plain == null || plain.isEmpty()) return "";
+        Pattern kw = Pattern.compile("(?i)(reside|resident|residence|located|location|based in|based out|live in|living in"
+                + "|authori[sz]|eligible to work|work permit|visa|citizen|time ?zone|overlap|countries|country|region"
+                + "|worldwide|anywhere|hiring in|open to|candidates from|applicants from|latam|emea|europe|u\\.s\\.|united states"
+                + "|turkey|türkiye)");
+        StringBuilder b = new StringBuilder();
+        for (String s : plain.split("(?<=[.!?])\\s+|\\n+")) {
+            String t = s.trim();
+            if (t.length() < 8 || !kw.matcher(t).find()) continue;
+            if (t.length() > 300) t = t.substring(0, 300);
+            if (b.length() + t.length() > max) break;
+            if (b.length() > 0) b.append(" | ");
+            b.append(t);
+        }
+        return b.toString();
+    }
+
+    /** Kart/detay için kısa etiket. */
+    public static String label(int e, String note) {
+        switch (e) {
+            case TURKEY: return "🇹🇷 Türkiye'den başvurulabilir";
+            case OK: return "🌍 Ülke şartı yok";
+            case BLOCKED: return "⛔ " + (note == null || note.isEmpty() ? "Başka ülkede ikamet şartı" : note);
+            default: return "⚠ Konum şartı belirsiz – ilanı kontrol et";
+        }
+    }
+
+    public static int color(int e) {
+        switch (e) {
+            case TURKEY:
+            case OK: return Ui.GREEN;
+            case BLOCKED: return Ui.RED;
+            default: return Ui.AMBER;
+        }
+    }
+
+    /** Gemini cevabı ("tr" / "ok" / "no" / "?") -> kod. "?" ise yerel sonuç kalır. */
+    public static int fromGemini(String e, int local) {
+        if (e == null) return local;
+        switch (e.trim().toLowerCase(Locale.ROOT)) {
+            case "tr": return TURKEY;
+            case "ok": return OK;
+            case "no": return BLOCKED;
+            default: return local == PENDING ? UNKNOWN : local;
+        }
+    }
+
+}

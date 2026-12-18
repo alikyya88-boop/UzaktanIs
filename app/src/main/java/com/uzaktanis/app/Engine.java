@@ -31,6 +31,11 @@ public class Engine {
         if (l != null) l.status(m, reload, done);
     }
 
+    /** Ayar: sadece Türkiye'den başvurulabilen / ülke şartı olmayan ilanları göster (varsayılan açık). */
+    public static boolean onlyTR(Context c) {
+        return prefs(c).getBoolean("onlyTR", true);
+    }
+
     public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("app", Context.MODE_PRIVATE);
     }
@@ -131,9 +136,20 @@ public class Engine {
 
         Db db = Db.get(app);
         int removed = db.cleanup();
+        post("Konum/ikamet şartları kontrol ediliyor…", false, false);
+        for (Job j : all) {
+            try {
+                Elig.classify(j);
+            } catch (Exception e) {
+                j.elig = Elig.UNKNOWN;
+            }
+        }
         int added = db.insertAll(all, now);
+        int blocked = db.countBlockedSince(now);
         p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0)).apply();
-        String m = added + " yeni ilan eklendi · " + okSites + " site";
+        String m = added + " yeni ilan eklendi";
+        if (blocked > 0) m += " (" + blocked + " tanesi başka ülkede ikamet istediği için " + (onlyTR(app) ? "gizlendi)" : "işaretlendi)");
+        m += " · " + okSites + " site";
         if (companies > 0) m += " + " + okCompanies + " şirket tarandı";
         else m += " (şirket sayfaları Wi-Fi'da taranır)";
         if (removed > 0) m += " · " + removed + " eski ilan otomatik silindi";
@@ -148,7 +164,7 @@ public class Engine {
         int done = 0;
         post("Başlıklar Gemini ile Türkçeye çevriliyor…", false, false);
         while (true) {
-            List<Job> batch = db.untranslated(40);
+            List<Job> batch = db.untranslated(40, true, onlyTR(app));
             if (batch.isEmpty()) break;
             int waited = 0;
             while (detailOpen > 0 && waited < 600) {
@@ -158,7 +174,9 @@ public class Engine {
             org.json.JSONArray in = new org.json.JSONArray();
             for (int i = 0; i < batch.size(); i++) {
                 Job j = batch.get(i);
-                in.put(new org.json.JSONObject().put("i", i).put("t", j.title).put("l", j.location == null ? "" : j.location));
+                in.put(new org.json.JSONObject().put("i", i).put("t", j.title)
+                        .put("l", j.location == null ? "" : j.location)
+                        .put("r", Elig.snippet(Util.plain(j.descHtml), 600)));
             }
             org.json.JSONArray out;
             try {
@@ -176,16 +194,23 @@ public class Engine {
                 Job j = batch.get(i);
                 org.json.JSONObject o = byI.get(i);
                 String t = o == null ? "" : o.optString("t", "");
-                j.titleTr = t.isEmpty() ? j.title : t;
-                j.locTr = o == null ? null : o.optString("l", null);
+                if (j.titleTr == null || j.titleTr.equals(j.title)) j.titleTr = t.isEmpty() ? j.title : t;
+                if (j.locTr == null || j.locTr.isEmpty()) j.locTr = o == null ? null : o.optString("l", null);
                 j.lang = "gem";
+                if (o != null) {
+                    int e = Elig.fromGemini(o.optString("e", "?"), j.elig);
+                    String n = o.optString("n", "");
+                    j.eligNote = e == Elig.BLOCKED ? (n.isEmpty() ? j.eligNote : n) : null;
+                    j.elig = e;
+                }
+                j.checked = 1;
                 db.saveHeader(j);
                 done++;
             }
             post("Başlıklar Türkçeye çevriliyor: " + done + "/" + total, true, false);
             Thread.sleep(4000); // ücretsiz kotayı aşmamak için
         }
-        post("Hazır · " + done + " ilan başlığı çevrildi", true, false);
+        post("Hazır · " + done + " ilan çevrildi ve konum şartı kontrol edildi", true, false);
         return done;
     }
 
@@ -205,15 +230,30 @@ public class Engine {
             Db db = Db.get(app);
             int done = 0;
             try {
-                int total = db.countUntranslated();
+                // Eski sürümden kalan ilanlara konum ön kontrolü
+                while (true) {
+                    List<Job> pend = db.pendingElig(200);
+                    if (pend.isEmpty()) break;
+                    for (Job j : pend) {
+                        try {
+                            Elig.classify(j);
+                        } catch (Exception e) {
+                            j.elig = Elig.UNKNOWN;
+                        }
+                        db.saveElig(j.key, j.elig, j.eligNote);
+                    }
+                    post(null, true, false);
+                }
+                boolean gem = Gemini.has(app);
+                int total = db.countUntranslated(gem, onlyTR(app));
                 if (total == 0) return;
-                if (Gemini.has(app)) {
+                if (gem) {
                     done = geminiTitles(app, db, total);
                     return;
                 }
                 post("Başlıklar Türkçeye çevriliyor… (ilk seferde dil modeli iner, ~30 MB)", false, false);
                 while (true) {
-                    List<Job> batch = db.untranslated(25);
+                    List<Job> batch = db.untranslated(25, false, onlyTR(app));
                     if (batch.isEmpty()) break;
                     for (Job j : batch) {
                         int waited = 0;

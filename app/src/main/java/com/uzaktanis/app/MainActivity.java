@@ -173,7 +173,7 @@ public class MainActivity extends Activity implements Engine.Listener {
 
     void reload() {
         batchStart = Engine.prefs(this).getLong("batchStart", 0);
-        items = Db.get(this).list(TAB_STATUS[tab]);
+        items = Db.get(this).list(TAB_STATUS[tab], Engine.onlyTR(this));
         adapter.notifyDataSetChanged();
         updateTabs();
         switch (TAB_STATUS[tab]) {
@@ -193,7 +193,7 @@ public class MainActivity extends Activity implements Engine.Listener {
     }
 
     void updateTabs() {
-        int[] n = Db.get(this).counts();
+        int[] n = Db.get(this).counts(Engine.onlyTR(this));
         for (int i = 0; i < 4; i++) {
             tabs[i].setText(TAB_NAME[i] + "\n" + n[i]);
             tabs[i].setBackground(Ui.round(i == tab ? Ui.ACCENT : Ui.CARD, Ui.dp(this, 10)));
@@ -242,7 +242,7 @@ public class MainActivity extends Activity implements Engine.Listener {
     }
 
     class Holder {
-        TextView badge, title, orig, meta;
+        TextView badge, title, orig, meta, elig;
         Button b1, b2;
         Job job;
 
@@ -262,6 +262,8 @@ public class MainActivity extends Activity implements Engine.Listener {
             card.addView(orig, Ui.matchWrap(c, 2));
             meta = Ui.text(c, "", 13, Ui.MUTED, false);
             card.addView(meta, Ui.matchWrap(c, 6));
+            elig = Ui.text(c, "", 13, Ui.GREEN, true);
+            card.addView(elig, Ui.matchWrap(c, 4));
 
             LinearLayout btns = Ui.row(c);
             b1 = Ui.button(c, "", Ui.AMBER);
@@ -309,6 +311,9 @@ public class MainActivity extends Activity implements Engine.Listener {
             }
             if (st == Db.APPLIED) m.append("\n✅ Başvuru: ").append(Util.date(j.appliedTs));
             meta.setText(m.toString());
+            int e = j.elig == Elig.PENDING ? Elig.UNKNOWN : j.elig;
+            elig.setText(Elig.label(e, j.eligNote));
+            elig.setTextColor(Elig.color(e));
 
             switch (st) {
                 case Db.NEW:

@@ -25,6 +25,18 @@ public class SettingsActivity extends Activity {
         sv.addView(root);
 
         root.addView(Ui.text(this, "⚙ Ayarlar", 22, Ui.TEXT, true));
+
+        root.addView(Ui.text(this, "İlan filtresi", 17, Ui.TEXT, true), Ui.matchWrap(this, 16));
+        final android.widget.CheckBox only = new android.widget.CheckBox(this);
+        only.setText("Sadece Türkiye'den başvurulabilen veya ülke/ikamet şartı olmayan ilanları göster");
+        only.setTextColor(Ui.TEXT);
+        only.setTextSize(15);
+        only.setChecked(Engine.onlyTR(this));
+        only.setOnCheckedChangeListener((v, on) -> Engine.prefs(this).edit().putBoolean("onlyTR", on).apply());
+        root.addView(only, Ui.matchWrap(this, 6));
+        root.addView(Ui.text(this, "Açıkken ABD, Şili, Kanada, AB çalışma izni gibi başka ülkede ikamet şartı olan ilanlar "
+                + "Yeni bölümünde gösterilmez. Şartı belirsiz ilanlar ⚠ işaretiyle gösterilir. Kontrolü Gemini anahtarı varsa "
+                + "Gemini, yoksa telefon yapar (telefonun kontrolü daha kaba).", 13, Ui.MUTED, false), Ui.matchWrap(this, 4));
         root.addView(Ui.text(this, "Çeviri için Gemini API anahtarı", 17, Ui.TEXT, true), Ui.matchWrap(this, 16));
         root.addView(Ui.text(this, "Anahtar girersen ilanlar Gemini ile çevrilir: birkaç saniyede, çok daha doğal Türkçe. "
                 + "CallCoach'ta kullandığın anahtarın aynısını kullanabilirsin. Ücretsiz alınır: aşağıdaki düğmeye bas → "

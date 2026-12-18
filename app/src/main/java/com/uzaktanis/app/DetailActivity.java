@@ -20,6 +20,7 @@ public class DetailActivity extends Activity {
     Job j;
     TextView desc;
     Button toggle, retry;
+    TextView eligTv;
     String plain = "";
     String translated;
     boolean showTr = true;
@@ -68,6 +69,9 @@ public class DetailActivity extends Activity {
         }
         m.append("Durum: ").append(st);
         col.addView(Ui.text(c, m.toString(), 15, Ui.TEXT, false), Ui.matchWrap(c, 12));
+        int e0 = j.elig == Elig.PENDING ? Elig.UNKNOWN : j.elig;
+        eligTv = Ui.text(c, Elig.label(e0, j.eligNote), 15, Elig.color(e0), true);
+        col.addView(eligTv, Ui.matchWrap(c, 8));
 
         // Durum butonları
         LinearLayout row = Ui.row(c);
@@ -220,12 +224,21 @@ public class DetailActivity extends Activity {
                         if (alive && translated == null) desc.setText("⏳ Gemini ile çevriliyor (birkaç saniye)…\n\n" + text);
                     });
                     String in = text.length() > 15000 ? text.substring(0, 15000) : text;
-                    String tr = new Gemini(app).translateJob(in);
+                    org.json.JSONObject res = new Gemini(app).translateJob(in);
+                    String trRaw = res.optString("translation", "");
+                    final String tr = trRaw.isEmpty() ? text : trRaw;
                     Db.get(app).saveDesc(key, tr, "gem");
+                    final int e = Elig.fromGemini(res.optString("e", "?"), j.elig);
+                    final String n = e == Elig.BLOCKED ? res.optString("n", j.eligNote) : null;
+                    Db.get(app).saveElig(key, e, n);
                     runOnUiThread(() -> {
                         if (!alive) return;
                         translated = tr;
                         showDesc();
+                        j.elig = e;
+                        j.eligNote = n;
+                        eligTv.setText(Elig.label(e, n));
+                        eligTv.setTextColor(Elig.color(e));
                     });
                     return;
                 }

@@ -26,7 +26,7 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) {
-        super(c, "jobs.db", null, 2);
+        super(c, "jobs.db", null, 3);
     }
 
     /** İlan yayın tarihi sınırı: son 15 gün. */
@@ -44,7 +44,8 @@ public class Db extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE jobs (key TEXT PRIMARY KEY, dupkey TEXT, source TEXT, title TEXT, "
                 + "company TEXT, location TEXT, jobtype TEXT, salary TEXT, url TEXT, apply_url TEXT, desc_html TEXT, "
                 + "pub_ts INTEGER, added_ts INTEGER, status INTEGER DEFAULT 0, status_ts INTEGER DEFAULT 0, "
-                + "applied_ts INTEGER DEFAULT 0, title_tr TEXT, loc_tr TEXT, desc_tr TEXT, lang TEXT)");
+                + "applied_ts INTEGER DEFAULT 0, title_tr TEXT, loc_tr TEXT, desc_tr TEXT, lang TEXT, "
+                + "elig INTEGER DEFAULT -1, elig_note TEXT, checked INTEGER DEFAULT 0)");
         d.execSQL("CREATE UNIQUE INDEX idx_dup ON jobs(dupkey)");
         d.execSQL("CREATE INDEX idx_status ON jobs(status, pub_ts)");
         createSeen(d);
@@ -59,6 +60,11 @@ public class Db extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase d, int o, int n) {
         if (o < 2) createSeen(d);
+        if (o < 3) {
+            d.execSQL("ALTER TABLE jobs ADD COLUMN elig INTEGER DEFAULT -1");
+            d.execSQL("ALTER TABLE jobs ADD COLUMN elig_note TEXT");
+            d.execSQL("ALTER TABLE jobs ADD COLUMN checked INTEGER DEFAULT 0");
+        }
     }
 
     /** Favori: 1 ay, Elendi: 7 gün sonra silinir. */
@@ -97,6 +103,8 @@ public class Db extends SQLiteOpenHelper {
                 v.put("desc_html", j.descHtml);
                 v.put("pub_ts", j.pubTs);
                 v.put("added_ts", now);
+                v.put("elig", j.elig);
+                v.put("elig_note", j.eligNote);
                 v.put("status", NEW);
                 d.insertWithOnConflict("jobs", null, v, SQLiteDatabase.CONFLICT_IGNORE);
             }
@@ -132,16 +140,16 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private static final String[] LIGHT = {"key", "source", "title", "company", "location", "jobtype",
-            "salary", "url", "apply_url", "pub_ts", "added_ts", "status", "status_ts", "applied_ts", "title_tr", "loc_tr", "lang"};
+            "salary", "url", "apply_url", "pub_ts", "added_ts", "status", "status_ts", "applied_ts", "title_tr", "loc_tr", "lang", "elig", "elig_note"};
 
-    public List<Job> list(int status) {
+    public List<Job> list(int status, boolean hideBlocked) {
         String where;
         String[] args = null;
         String order;
         String limit = null;
         switch (status) {
             case NEW:
-                where = "status=0 AND added_ts>=?";
+                where = "status=0 AND added_ts>=?" + (hideBlocked ? " AND elig!=3" : "");
                 args = new String[]{String.valueOf(newExpiry())};
                 order = "pub_ts DESC";
                 break;
@@ -168,11 +176,11 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
-    public int[] counts() {
+    public int[] counts(boolean hideBlocked) {
         SQLiteDatabase d = getReadableDatabase();
         String cut = String.valueOf(newExpiry());
         return new int[]{
-                (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=0 AND added_ts>=?", new String[]{cut}),
+                (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=0 AND added_ts>=?" + (hideBlocked ? " AND elig!=3" : ""), new String[]{cut}),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=1"),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=3"),
                 (int) DatabaseUtils.queryNumEntries(d, "jobs", "status=2")};
@@ -187,18 +195,22 @@ public class Db extends SQLiteOpenHelper {
         }
     }
 
-    private static final String UNTR = "title_tr IS NULL AND status!=2 AND added_ts>=?";
+    private static String untrWhere(boolean gemini, boolean hideBlocked) {
+        return "status!=2 AND added_ts>=?" + (hideBlocked ? " AND elig!=3" : "")
+                + (gemini ? " AND (title_tr IS NULL OR checked=0)" : " AND title_tr IS NULL");
+    }
 
-    public int countUntranslated() {
-        return (int) DatabaseUtils.queryNumEntries(getReadableDatabase(), "jobs", UNTR,
+    public int countUntranslated(boolean gemini, boolean hideBlocked) {
+        return (int) DatabaseUtils.queryNumEntries(getReadableDatabase(), "jobs", untrWhere(gemini, hideBlocked),
                 new String[]{String.valueOf(newExpiry())});
     }
 
-    public List<Job> untranslated(int n) {
+    public List<Job> untranslated(int n, boolean gemini, boolean hideBlocked) {
         List<Job> out = new ArrayList<>();
         Cursor c = getReadableDatabase().query("jobs",
-                new String[]{"key", "title", "location", "desc_html"}, UNTR,
-                new String[]{String.valueOf(newExpiry())}, null, null, "pub_ts DESC", String.valueOf(n));
+                new String[]{"key", "title", "location", "desc_html", "title_tr", "loc_tr", "elig", "elig_note"},
+                untrWhere(gemini, hideBlocked), new String[]{String.valueOf(newExpiry())}, null, null, "pub_ts DESC",
+                String.valueOf(n));
         try {
             while (c.moveToNext()) out.add(read(c));
         } finally {
@@ -207,11 +219,39 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
+    /** Eski sürümden kalan, ön kontrolü yapılmamış ilanlar. */
+    public List<Job> pendingElig(int n) {
+        List<Job> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().query("jobs", new String[]{"key", "location", "desc_html"},
+                "elig=-1", null, null, null, null, String.valueOf(n));
+        try {
+            while (c.moveToNext()) out.add(read(c));
+        } finally {
+            c.close();
+        }
+        return out;
+    }
+
+    public void saveElig(String key, int elig, String note) {
+        ContentValues v = new ContentValues();
+        v.put("elig", elig);
+        v.put("elig_note", note);
+        getWritableDatabase().update("jobs", v, "key=?", new String[]{key});
+    }
+
+    public int countBlockedSince(long ts) {
+        return (int) DatabaseUtils.queryNumEntries(getReadableDatabase(), "jobs",
+                "status=0 AND elig=3 AND added_ts>=?", new String[]{String.valueOf(ts)});
+    }
+
     public void saveHeader(Job j) {
         ContentValues v = new ContentValues();
         v.put("title_tr", j.titleTr == null ? j.title : j.titleTr);
         v.put("loc_tr", j.locTr);
         v.put("lang", j.lang);
+        v.put("elig", j.elig);
+        v.put("elig_note", j.eligNote);
+        v.put("checked", j.checked);
         getWritableDatabase().update("jobs", v, "key=?", new String[]{j.key});
     }
 
@@ -273,6 +313,9 @@ public class Db extends SQLiteOpenHelper {
         j.locTr = s(c, "loc_tr");
         j.descTr = s(c, "desc_tr");
         j.lang = s(c, "lang");
+        int ei = c.getColumnIndex("elig");
+        j.elig = (ei < 0 || c.isNull(ei)) ? Elig.PENDING : c.getInt(ei);
+        j.eligNote = s(c, "elig_note");
         return j;
     }
 
