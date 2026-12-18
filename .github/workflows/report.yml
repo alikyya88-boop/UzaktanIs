@@ -11,3 +11,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: python tools/source_report.py
+        timeout-minutes: 40
