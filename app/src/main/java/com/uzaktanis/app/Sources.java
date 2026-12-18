@@ -247,9 +247,22 @@ public class Sources {
         List<Job> out = new ArrayList<>();
         long cut = Db.cutoff();
         String cursor = null, prevFirst = null;
-        for (int page = 0; page < 40; page++) {
+        for (int page = 0; page < 220; page++) {
             String u = cursor == null ? base : base + "&cursor=" + URLEncoder.encode(cursor, "UTF-8");
-            JSONObject o = new JSONObject(get(u));
+            JSONObject o = null;
+            for (int attempt = 0; attempt < 4 && o == null; attempt++) {
+                try {
+                    o = new JSONObject(get(u));
+                } catch (IOException e) {
+                    // Çok hızlı istek: site kısa süre bekletir (HTTP 429)
+                    if (!String.valueOf(e.getMessage()).contains("429") || attempt == 3) {
+                        if (out.isEmpty()) throw e;
+                        return out; // o ana kadar gelenler kalsın
+                    }
+                    Thread.sleep(10000L * (attempt + 1));
+                }
+            }
+            Thread.sleep(800);
             JSONArray a = o.optJSONArray("jobs");
             if (a == null || a.length() == 0) break;
             String first = s(a.optJSONObject(0), "guid");

@@ -116,7 +116,7 @@ public class Engine {
         List<Job> all = new ArrayList<>();
         List<String> failed = new ArrayList<>();
         int okSites = 0, okCompanies = 0;
-        long deadline = System.currentTimeMillis() + 6 * 60000L;
+        long deadline = System.currentTimeMillis() + 10 * 60000L;
         for (int i = 0; i < srcs.size(); i++) {
             String name = srcs.get(i).name;
             try {
