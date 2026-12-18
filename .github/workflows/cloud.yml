@@ -38,3 +38,20 @@ jobs:
           git add -A
           git commit -qm "Tarama $(date -u '+%F %H:%M') UTC"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+      - name: Canlı tut (GitHub 60 gün kuralı)
+        # Repoda 25 günden uzun süre değişiklik yoksa main'e küçük bir not yazar;
+        # böylece GitHub otomatik taramayı hiç kapatmaz. (Bu yazma yeni APK derlemesini tetiklemez.)
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $((now - last)) -gt $((25 * 86400)) ]; then
+            git config user.name "uzaktanis-bot"
+            git config user.email "uzaktanis-bot@users.noreply.github.com"
+            date -u '+%F %H:%M UTC' > .github/keepalive.txt
+            git add .github/keepalive.txt
+            git commit -qm "Canlı tut: otomatik tarama açık kalsın"
+            git push -q origin HEAD:main
+            echo "Canlı tutma notu yazıldı"
+          else
+            echo "Repo aktif ($(( (now - last) / 86400 )) gün önce değişiklik var), gerek yok"
+          fi
