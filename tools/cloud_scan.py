@@ -281,11 +281,24 @@ def slug_variants(name):
     words = [w.translate(tr) for w in words]
     if not words: return []
     v = ["".join(words), "-".join(words)]
-    if len(words) > 1: v.append(words[0])
     return list(dict.fromkeys(x for x in v if len(x) >= 3))
+
+def board_size(kind, slug):
+    """Sayfadaki toplam ilan sayısı (keşifte 'var mı' kontrolü; boş sayfa = yok)."""
+    if kind == "greenhouse": return len(json.loads(get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs")).get("jobs") or [])
+    if kind == "lever": return len(json.loads(get(f"https://api.lever.co/v0/postings/{slug}?mode=json&limit=5")))
+    if kind == "ashby": return len(json.loads(get(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")).get("jobs") or [])
+    if kind == "workable": return len(json.loads(get(f"https://apply.workable.com/api/v1/widget/accounts/{slug}")).get("jobs") or [])
+    if kind == "smartrecruiters":
+        o = json.loads(get(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=1"))
+        return int(o.get("totalFound") or len(o.get("content") or []))
+    if kind == "recruitee": return len(json.loads(get(f"https://{slug}.recruitee.com/api/offers/")).get("offers") or [])
+    return 0
 
 def discover(companies, state, known):
     """Türkiye ilanı olan şirketlerin kendi kariyer sistemlerini bulur (haftada bir yeniden dener)."""
+    if state.get("ats_v") != 2:  # eski (hatalı) keşif sonuçlarını sıfırla
+        state["ats"], state["ats_miss"], state["ats_v"] = {}, {}, 2
     disc = state.setdefault("ats", {})
     miss = state.setdefault("ats_miss", {})
     week = NOW - 7 * 86400
@@ -300,7 +313,7 @@ def discover(companies, state, known):
     def probe(t):
         comp, kind, slug = t
         try:
-            ATS[kind](slug); return t
+            return t if board_size(kind, slug) > 0 else None
         except Exception:
             return None
     with cf.ThreadPoolExecutor(24) as ex:
