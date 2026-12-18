@@ -19,12 +19,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity implements Engine.Listener {
-    static final int[] TAB_STATUS = {Db.NEW, Db.FAV, Db.APPLIED, Db.REJECTED};
-    static final String[] TAB_NAME = {"Yeni", "Favoriler", "Başvurular", "Elendi"};
+    static final int[] TAB_STATUS = {Db.NEW_TR, Db.NEW_WORLD, Db.FAV, Db.APPLIED, Db.REJECTED};
+    static final String[] TAB_NAME = {"🇹🇷 Türkiye", "🌍 Dünya", "⭐ Favori", "✅ Başvuru", "✖ Elendi"};
+    static final int TABS = 5;
 
     int tab = 0;
     List<Job> items = new ArrayList<>();
-    Button[] tabs = new Button[4];
+    Button[] tabs = new Button[TABS];
     TextView status, empty;
     Button refreshBtn;
     ListView list;
@@ -63,14 +64,14 @@ public class MainActivity extends Activity implements Engine.Listener {
         root.addView(status, Ui.matchWrap(c, 6));
 
         LinearLayout tabRow = Ui.row(c);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < TABS; i++) {
             final int idx = i;
             Button t = Ui.button(c, TAB_NAME[i], Ui.CARD);
-            t.setTextSize(12);
+            t.setTextSize(11);
             t.setPadding(Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6));
             t.setOnClickListener(v -> { tab = idx; reload(); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i > 0) lp.leftMargin = Ui.dp(c, 4);
+            if (i > 0) lp.leftMargin = Ui.dp(c, 3);
             tabRow.addView(t, lp);
             tabs[i] = t;
         }
@@ -178,7 +179,11 @@ public class MainActivity extends Activity implements Engine.Listener {
         adapter.notifyDataSetChanged();
         updateTabs();
         switch (TAB_STATUS[tab]) {
-            case Db.NEW:
+            case Db.NEW_TR:
+                empty.setText(Engine.refreshing.get() ? "İlanlar toplanıyor…"
+                        : "Şu an Türkiye'yi açıkça yazan yeni ilan yok.\nBu ilanlar azdır; 🌍 Dünya sekmesine de bak.");
+                break;
+            case Db.NEW_WORLD:
                 empty.setText(Engine.refreshing.get() ? "İlanlar toplanıyor…"
                         : "Şu an karar vermediğin yeni ilan yok.\n⟳ Yenile ile yenilerini ara.");
                 break;
@@ -195,7 +200,7 @@ public class MainActivity extends Activity implements Engine.Listener {
 
     void updateTabs() {
         int[] n = Db.get(this).counts(Engine.onlyTR(this));
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < TABS; i++) {
             tabs[i].setText(TAB_NAME[i] + "\n" + n[i]);
             tabs[i].setBackground(Ui.round(i == tab ? Ui.ACCENT : Ui.CARD, Ui.dp(this, 10)));
         }
@@ -289,7 +294,7 @@ public class MainActivity extends Activity implements Engine.Listener {
         void bind(Job j) {
             job = j;
             int st = TAB_STATUS[tab];
-            badge.setVisibility(st == Db.NEW && batchStart > 0 && j.addedTs >= batchStart ? View.VISIBLE : View.GONE);
+            badge.setVisibility(Db.isNewTab(st) && batchStart > 0 && j.addedTs >= batchStart ? View.VISIBLE : View.GONE);
             title.setText(j.shownTitle());
             boolean translated = j.titleTr != null && !j.titleTr.equals(j.title);
             orig.setText(j.titleTr == null ? "(çevriliyor…)" : j.title);
@@ -303,7 +308,7 @@ public class MainActivity extends Activity implements Engine.Listener {
             m.append("🕒 ").append(Util.ago(j.pubTs)).append(" · ").append(Util.sourceName(j.source));
             long base = -1;
             int days = 0;
-            if (st == Db.NEW) { base = j.addedTs; days = 30; }
+            if (Db.isNewTab(st)) { base = j.addedTs; days = 30; }
             else if (st == Db.FAV) { base = j.statusTs; days = 30; }
             else if (st == Db.REJECTED) { base = j.statusTs; days = 7; }
             if (base > 0) {
@@ -316,7 +321,8 @@ public class MainActivity extends Activity implements Engine.Listener {
             elig.setTextColor(Elig.color(j.elig));
 
             switch (st) {
-                case Db.NEW:
+                case Db.NEW_TR:
+                case Db.NEW_WORLD:
                     setBtn(b1, "⭐ Favori", Ui.AMBER, Db.FAV);
                     setBtn(b2, "✖ Ele", Ui.RED, Db.REJECTED);
                     break;

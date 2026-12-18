@@ -63,7 +63,14 @@ def himalayas(maxp):
     out, cur, prev = [], None, None
     for _ in range(maxp):
         u = "https://himalayas.app/jobs/api?limit=20" + (f"&cursor={urllib.parse.quote(str(cur))}" if cur else "")
-        o = json.loads(get(u)); a = o.get("jobs") or []
+        for attempt in range(4):
+            try:
+                o = json.loads(get(u)); break
+            except Exception as e:
+                if "429" in str(e) and attempt < 3: time.sleep(10 * (attempt + 1)); continue
+                raise
+        time.sleep(1.0)
+        a = o.get("jobs") or []
         if not a or a[0].get("guid") == prev: break
         prev = a[0].get("guid")
         old = min(ep(x.get("pubDate")) for x in a)
@@ -190,7 +197,7 @@ def run(tasks, threads):
 
 def main():
     cfg = json.load(open("sources.json"))
-    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": lambda: jobicy(100), "Himalayas": lambda: himalayas(400),
+    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": lambda: jobicy(100), "Himalayas": lambda: himalayas(200),
              "Arbeitnow": arbeitnow, "Working Nomads": wn, "The Muse": muse, "Hacker News": hn,
              "We Work Remotely": lambda: rss("https://weworkremotely.com/remote-jobs.rss", True)}
     for r in cfg["rss"]:
@@ -206,7 +213,7 @@ def main():
     for c in cands:
         variants.add(c); variants.add(c.replace("-", ""))
     disc = {}
-    for c in sorted(variants):
+    for c in (sorted(variants) if os.environ.get("DISCOVER") else []):
         for k, fn in fns.items():
             name = f"{k}:{c}"
             if name not in known: disc[name] = (lambda s=c, fn=fn: fn(s))

@@ -33,7 +33,7 @@ public class Engine {
 
     /** Ayar: sadece Türkiye'den başvurulabilen / ülke şartı olmayan ilanları göster (varsayılan açık). */
     public static boolean onlyTR(Context c) {
-        return prefs(c).getBoolean("onlyTR", true);
+        return true; // artık her zaman: sadece Türkiye + ülke şartı olmayan ilanlar
     }
 
     public static SharedPreferences prefs(Context c) {
@@ -156,7 +156,7 @@ public class Engine {
         int blocked = db.countBlockedSince(now);
         p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0)).apply();
         String m = added + " yeni ilan eklendi";
-        if (blocked > 0) m += " (" + blocked + " tanesi başka ülkede ikamet istediği için " + (onlyTR(app) ? "gizlendi)" : "işaretlendi)");
+        if (blocked > 0) m += " (" + blocked + " tanesi başka ülke şartı ya da belirsiz şart nedeniyle elendi)";
         if (interns > 0) m += " · " + interns + " staj ilanı elendi";
         m += " · " + okSites + " site";
         if (companies > 0) m += " + " + okCompanies + " şirket tarandı";

@@ -214,7 +214,7 @@ public class Sources {
         List<Job> out = new ArrayList<>();
         long cut = Db.cutoff();
         String cursor = null, prevFirst = null;
-        for (int page = 0; page < 10; page++) {
+        for (int page = 0; page < 25; page++) {
             String u = cursor == null ? base : base + "&cursor=" + URLEncoder.encode(cursor, "UTF-8");
             JSONObject o = new JSONObject(get(u));
             JSONArray a = o.optJSONArray("jobs");
