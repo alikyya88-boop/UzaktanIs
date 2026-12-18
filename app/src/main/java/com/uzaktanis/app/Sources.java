@@ -539,8 +539,16 @@ public class Sources {
                         .append("&work_from_home=true&date_posted=3days");
                 if (!q[2].isEmpty()) u.append("&language=").append(q[2]);
                 if (cursor != null) u.append("&cursor=").append(URLEncoder.encode(cursor, "UTF-8"));
-                p.edit().putInt("jsUsed", p.getInt("jsUsed", 0) + 1).apply(); // denemeyi say (hak korunur)
-                String body = getWithKey(u.toString(), key);
+                String body = null;
+                for (int attempt = 0; body == null; attempt++) {
+                    try {
+                        body = getWithKey(u.toString(), key, p);
+                    } catch (java.net.UnknownHostException | java.net.SocketTimeoutException | java.net.ConnectException e) {
+                        // Telefon sunucuya ulaşamadı (DNS/bağlantı): bu hak saymaz, biraz bekleyip tekrar dene
+                        if (attempt >= 2) throw new IOException("JSearch sunucusuna ulaşılamadı (internet/DNS): " + e.getMessage());
+                        Thread.sleep(5000L * (attempt + 1));
+                    }
+                }
                 Object root = new org.json.JSONTokener(body).nextValue();
                 List<JSONObject> jobs = new ArrayList<>();
                 collectJobs(root, jobs, 0);
@@ -577,7 +585,7 @@ public class Sources {
         return out;
     }
 
-    static String getWithKey(String u, String key) throws IOException {
+    static String getWithKey(String u, String key, android.content.SharedPreferences p) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setConnectTimeout(20000);
         c.setReadTimeout(60000);
@@ -585,6 +593,8 @@ public class Sources {
         c.setRequestProperty("Accept", "application/json");
         try {
             int code = c.getResponseCode();
+            // Sunucu cevap verdi: bu istek aylık haktan sayılır
+            p.edit().putInt("jsUsed", p.getInt("jsUsed", 0) + 1).apply();
             InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             if (in != null) {
