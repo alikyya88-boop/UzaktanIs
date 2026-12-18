@@ -1,4 +1,3 @@
-# tetik: JSEARCH_KEY eklendi 2026-12-18
 """Bulut tarayıcı: her gün GitHub'da çalışır.
 Bütün kaynakları + JSearch'ü (LinkedIn/Indeed/Glassdoor…) tarar, uygulamanın kurallarıyla süzer,
 sonucu data dalına jobs.json + REPORT.md + report.json olarak yazar. Telefon sadece jobs.json'u indirir."""
@@ -85,7 +84,7 @@ def jobicy():
     return out
 def himalayas():
     out, cur, prev = [], None, None
-    for _ in range(700):
+    for _ in range(150):
         u = "https://himalayas.app/jobs/api?limit=20" + (f"&cursor={urllib.parse.quote(str(cur))}" if cur else "")
         o = None
         for att in range(5):
@@ -109,6 +108,37 @@ def himalayas():
         cur = o.get("nextCursor")
         if not cur or old < CUT: break
     return out
+def himalayas_tr():
+    """Himalayas arama API'si: doğrudan Türkiye'ye açık ilanlar (dünya geneli hariç)."""
+    out, seen, old_pages = [], set(), 0
+    for page in range(1, 151):
+        u = f"https://himalayas.app/jobs/api/search?country=TR&exclude_worldwide=true&sort=recent&page={page}"
+        o = None
+        for att in range(5):
+            try: o = json.loads(get(u)); break
+            except Exception as e:
+                if "429" in str(e) and att < 4: time.sleep(15 * (att + 1)); continue
+                if out: return out
+                raise
+        time.sleep(1.0)
+        a = o.get("jobs") or []
+        if not a: break
+        fresh = 0
+        for x in a:
+            g = x.get("guid")
+            if not g or g in seen: continue
+            seen.add(g)
+            ts = ep(x.get("pubDate"))
+            if ts < CUT: continue
+            fresh += 1
+            loc = ", ".join(x.get("locationRestrictions") or []) or "Türkiye"
+            out.append(J("himalayas", g, x.get("title"), x.get("companyName"), loc, x.get("employmentType"),
+                         sal(x.get("minSalary"), x.get("maxSalary"), x.get("currency"), x.get("salaryPeriod")), g, x.get("description"), ts,
+                         x.get("applicationLink", ""), trhint=True))
+        old_pages = old_pages + 1 if fresh == 0 else 0
+        if old_pages >= 3: break
+    return out
+
 def arbeitnow():
     out = []
     for p in range(1, 9):
@@ -266,7 +296,7 @@ def main():
     cfg = json.load(open("sources.json"))
     state_path = os.path.join(OUT, "state.json")
     state = json.load(open(state_path)) if os.path.exists(state_path) else {}
-    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Arbeitnow": arbeitnow,
+    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Himalayas 🇹🇷": himalayas_tr, "Arbeitnow": arbeitnow,
              "Working Nomads": wn, "Hacker News": hn,
              "We Work Remotely": lambda: rss("wwr", "https://weworkremotely.com/remote-jobs.rss", True)}
     for r in cfg["rss"]:
