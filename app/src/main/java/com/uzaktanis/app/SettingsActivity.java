@@ -68,6 +68,41 @@ public class SettingsActivity extends Activity {
         });
         root.addView(save, Ui.matchWrap(this, 12));
 
+        // ---- JSearch ----
+        root.addView(Ui.text(this, "LinkedIn / Indeed / Glassdoor ilanları (JSearch)", 17, Ui.TEXT, true), Ui.matchWrap(this, 24));
+        root.addView(Ui.text(this, "Anahtar girersen uygulama günde bir kez LinkedIn, Indeed, Glassdoor ve Google'ın "
+                + "topladığı diğer büyük sitelerdeki Türkiye uzaktan ilanlarını da getirir. Ücretsiz plan: ayda 200 istek "
+                + "(uygulama günde ~4 kullanır, sınırı aşmaz). Kart istemez.\n\nAlmak için: aşağıdaki düğme → kayıt ol → "
+                + "panelde API anahtarını (API key) kopyala → buraya yapıştır.", 14, Ui.MUTED, false), Ui.matchWrap(this, 6));
+        Button getJs = Ui.button(this, "🔑 JSearch anahtarı al (OpenWebNinja)", Ui.CARD);
+        getJs.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://app.openwebninja.com/signup")));
+            } catch (Exception ignored) { }
+        });
+        root.addView(getJs, Ui.matchWrap(this, 12));
+        final EditText jsKey = new EditText(this);
+        jsKey.setText(Engine.prefs(this).getString("jsearchKey", ""));
+        jsKey.setHint("JSearch API anahtarı");
+        jsKey.setTextColor(Ui.TEXT);
+        jsKey.setHintTextColor(Ui.MUTED);
+        jsKey.setSingleLine(true);
+        jsKey.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        jsKey.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 10)));
+        jsKey.setPadding(p, p / 2, p, p / 2);
+        root.addView(jsKey, Ui.matchWrap(this, 10));
+        String month = new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(new java.util.Date());
+        int used = month.equals(Engine.prefs(this).getString("jsMonth", "")) ? Engine.prefs(this).getInt("jsUsed", 0) : 0;
+        root.addView(Ui.text(this, "Bu ay kullanılan: " + used + " / 200", 13, Ui.MUTED, false), Ui.matchWrap(this, 6));
+        Button saveJs = Ui.button(this, "💾 JSearch anahtarını kaydet", Ui.GREEN);
+        saveJs.setOnClickListener(v -> {
+            String k = jsKey.getText().toString().trim();
+            Engine.prefs(this).edit().putString("jsearchKey", k).putLong("lastJs", 0).apply();
+            Toast.makeText(this, k.isEmpty() ? "Anahtar silindi" : "Kaydedildi · ⟳ Yenile'ye bas", Toast.LENGTH_LONG).show();
+            finish();
+        });
+        root.addView(saveJs, Ui.matchWrap(this, 12));
+
         setContentView(sv);
     }
 }

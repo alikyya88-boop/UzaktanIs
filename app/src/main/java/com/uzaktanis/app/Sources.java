@@ -509,4 +509,131 @@ public class Sources {
         }
         return out;
     }
+
+    // ---------------- JSearch (Google for Jobs: LinkedIn, Indeed, Glassdoor, Kariyer.net…) ----------------
+    /** Ücretsiz plan: ayda 200 istek. Her çağrı sayılır; 190'a gelince durur. */
+    public static List<Job> jsearch(android.content.Context ctx) throws Exception {
+        android.content.SharedPreferences p = Engine.prefs(ctx);
+        String key = p.getString("jsearchKey", "").trim();
+        if (key.isEmpty()) return new ArrayList<>();
+        String month = new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(new java.util.Date());
+        if (!month.equals(p.getString("jsMonth", ""))) p.edit().putString("jsMonth", month).putInt("jsUsed", 0).apply();
+
+        // [arama, ülke, dil, sayfa sayısı]
+        String[][] queries = {
+                {"remote jobs in Turkey", "tr", "", "2"},
+                {"uzaktan çalışma iş ilanları", "tr", "tr", "1"},
+                {"remote work from home Türkiye", "tr", "en", "1"},
+        };
+        List<Job> out = new ArrayList<>();
+        long cut = Db.cutoff();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String[] q : queries) {
+            String cursor = null;
+            int pages = Integer.parseInt(q[3]);
+            for (int pg = 0; pg < pages; pg++) {
+                if (p.getInt("jsUsed", 0) >= 190) return out; // aylık hak bitmek üzere
+                StringBuilder u = new StringBuilder("https://api.openwebninja.com/jsearch/search-v2?query=")
+                        .append(URLEncoder.encode(q[0], "UTF-8"))
+                        .append("&country=").append(q[1])
+                        .append("&work_from_home=true&date_posted=3days");
+                if (!q[2].isEmpty()) u.append("&language=").append(q[2]);
+                if (cursor != null) u.append("&cursor=").append(URLEncoder.encode(cursor, "UTF-8"));
+                String body = getWithKey(u.toString(), key);
+                p.edit().putInt("jsUsed", p.getInt("jsUsed", 0) + 1).apply();
+                Object root = new org.json.JSONTokener(body).nextValue();
+                List<JSONObject> jobs = new ArrayList<>();
+                collectJobs(root, jobs, 0);
+                for (JSONObject x : jobs) {
+                    String id = s(x, "job_id");
+                    if (id.isEmpty() || !seen.add(id)) continue;
+                    long ts = Util.epoch(x.optLong("job_posted_at_timestamp", 0));
+                    if (ts == 0) ts = Util.iso(s(x, "job_posted_at_datetime_utc"));
+                    if (ts == 0) ts = System.currentTimeMillis(); // tarih yoksa: son 3 günlük aramadan geldi
+                    if (ts < cut) continue;
+                    String country = s(x, "job_country");
+                    String loc = s(x, "job_location");
+                    if (loc.isEmpty()) loc = join(new JSONArray().put(s(x, "job_city")).put(country), 2);
+                    String publisher = s(x, "job_publisher");
+                    String desc = s(x, "job_description").replace("&", "&amp;").replace("<", "&lt;")
+                            .replace("\n", "<br>");
+                    String sal = s(x, "job_salary_string");
+                    if (sal.isEmpty()) sal = Util.salary(x.optDouble("job_min_salary", 0), x.optDouble("job_max_salary", 0),
+                            "", s(x, "job_salary_period"));
+                    String url = s(x, "job_google_link");
+                    String apply = s(x, "job_apply_link");
+                    if (url.isEmpty()) url = apply;
+                    Job j = Job.make(publisher.isEmpty() ? "JSearch" : publisher, id, s(x, "job_title"),
+                            s(x, "employer_name"), loc, s(x, "job_employment_type"), sal, url, desc, ts);
+                    j.key = "jsearch:" + id;
+                    j.applyUrl = apply;
+                    j.trHint = "tr".equalsIgnoreCase(country) || loc.toLowerCase(java.util.Locale.ROOT).matches(".*(turkey|türkiye|turkiye|istanbul|ankara|izmir).*");
+                    out.add(j);
+                }
+                cursor = findString(root, "cursor", 0);
+                if (cursor == null || cursor.isEmpty() || jobs.isEmpty()) break;
+            }
+        }
+        return out;
+    }
+
+    static String getWithKey(String u, String key) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(60000);
+        c.setRequestProperty("x-api-key", key);
+        c.setRequestProperty("Accept", "application/json");
+        try {
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            if (in != null) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                in.close();
+            }
+            String body = b.toString("UTF-8");
+            if (code == 401 || code == 403) throw new IOException("JSearch anahtarı hatalı (" + code + ")");
+            if (code == 429) throw new IOException("JSearch aylık/saatlik hakkı doldu (429)");
+            if (code >= 400) throw new IOException("JSearch HTTP " + code);
+            return body;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** Cevabın neresinde olursa olsun "job_id" içeren nesneleri toplar (API biçimi değişse de çalışsın). */
+    static void collectJobs(Object o, List<JSONObject> out, int depth) {
+        if (depth > 6 || o == null) return;
+        if (o instanceof JSONObject) {
+            JSONObject jo = (JSONObject) o;
+            if (jo.has("job_id") && jo.has("job_title")) {
+                out.add(jo);
+                return;
+            }
+            JSONArray names = jo.names();
+            for (int i = 0; names != null && i < names.length(); i++) collectJobs(jo.opt(names.optString(i)), out, depth + 1);
+        } else if (o instanceof JSONArray) {
+            JSONArray a = (JSONArray) o;
+            for (int i = 0; i < a.length(); i++) collectJobs(a.opt(i), out, depth + 1);
+        }
+    }
+
+    static String findString(Object o, String key, int depth) {
+        if (depth > 4 || o == null) return null;
+        if (o instanceof JSONObject) {
+            JSONObject jo = (JSONObject) o;
+            if (jo.has(key) && !jo.isNull(key) && jo.opt(key) instanceof String) return jo.optString(key);
+            JSONArray names = jo.names();
+            for (int i = 0; names != null && i < names.length(); i++) {
+                Object v = jo.opt(names.optString(i));
+                if (v instanceof JSONObject) {
+                    String r = findString(v, key, depth + 1);
+                    if (r != null) return r;
+                }
+            }
+        }
+        return null;
+    }
 }

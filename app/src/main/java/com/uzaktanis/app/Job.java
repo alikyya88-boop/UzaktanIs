@@ -10,6 +10,8 @@ public class Job {
     public String titleTr, locTr, descTr, lang, eligNote;
     public int elig = Elig.PENDING;
     public int checked;
+    /** Kaynak, ilanın Türkiye için olduğunu söylüyor (ör. JSearch country=tr) */
+    public boolean trHint;
 
     public static Job make(String source, String id, String title, String company, String location,
                            String jobType, String salary, String url, String desc, long pubTs) {

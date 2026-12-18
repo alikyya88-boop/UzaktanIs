@@ -75,7 +75,9 @@ public class Engine {
         srcs.add(new Src("Himalayas", Sources::himalayas));
         srcs.add(new Src("Arbeitnow", Sources::arbeitnow));
         srcs.add(new Src("Working Nomads", Sources::workingNomads));
-        srcs.add(new Src("The Muse", Sources::muse));
+        if (!p.getString("jsearchKey", "").trim().isEmpty() && now - p.getLong("lastJs", 0) > 20 * 3600000L) {
+            srcs.add(new Src("JSearch (LinkedIn/Indeed/Glassdoor)", () -> Sources.jsearch(app)));
+        }
         if (now - p.getLong("lastHn", 0) > 6 * 3600000L) srcs.add(new Src("Hacker News", Sources::hackerNews));
 
         org.json.JSONObject cfg = Config.load(app);
@@ -126,6 +128,7 @@ public class Engine {
                 if (name.startsWith("@")) okCompanies++; else okSites++;
                 if ("Remotive".equals(name)) p.edit().putLong("lastRemotive", now).apply();
                 if ("Hacker News".equals(name)) p.edit().putLong("lastHn", now).apply();
+                if (name.startsWith("JSearch")) p.edit().putLong("lastJs", now).apply();
             } catch (Exception e) {
                 if (!name.startsWith("@")) failed.add(name);
                 fs.get(i).cancel(true);

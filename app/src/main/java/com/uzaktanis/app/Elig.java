@@ -46,6 +46,10 @@ public class Elig {
         int[] r = classify(loc, desc);
         j.elig = r[0];
         j.eligNote = r[0] == BLOCKED ? note(loc) : null;
+        if (j.trHint && j.elig != BLOCKED) {
+            j.elig = TURKEY;
+            j.eligNote = null;
+        }
     }
 
     static int[] classify(String loc, String desc) {
