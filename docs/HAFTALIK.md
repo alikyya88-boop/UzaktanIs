@@ -1,0 +1,49 @@
+# Haftalık bakım notları
+
+Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri ve sunulan fikirleri ekler.
+(Daha önce sunulan fikirler tekrar önerilmez.)
+
+---
+
+## 2026-12-20 (1. hafta — ilk ölçüm)
+
+### Sayılar (data dalı, tarama 2026-12-20 07:12 UTC)
+- Telefona giden 🇹🇷 ilan (jobs.json): **272** (hepsi e=2; aday/belirsiz 0), tekrar ayıklanan 18
+- Kaynak dağılımı (jobs.json, tekrar ayıklandıktan sonra): Himalayas 198 · LinkedIn 33 · Lever (çoğu Jobgether) 24 · Jobicy 6 · Indeed 5 · eleman.net 1 · yenibiris 1 · WWR 1 · Workable 1 · Recruitee 1 · SmartRecruiters 1
+- JSearch üzerinden (LinkedIn/Indeed/diğer): 40 ilan listede (ham 47)
+- JSearch aylık kullanım: 63 / 190 (aralık; günde ≤6 → ay sonu tahmini ~130, güvenli)
+- Şirket keşfi: 145 şirket, 17 keşfedilmiş sayfa (Dataroid, Biomapas 🇹🇷 ilan getirdi; FP Markets yeni bulundu)
+
+### İş akışları (son 7 gün)
+- Bulut tarama: 20 çalışma, hepsi başarılı; zamanlanmış çalışma 6 saatte bir düzenli
+- Build APK: 27 çalışma, yalnız ilk derleme (#1, 17.12) başarısız, sonrası hep başarılı. Son APK: build-27 (v3.2, versionCode 23)
+- "Canlı tut" adımı cloud.yml'de mevcut
+
+### jobs.json kontrolü
+- Boş başlık/link: 0 · 15 günden eski: 0 · staj: 0 · aynı anahtar/link tekrarı: 0
+- Aynı başlıklı 4 çift: 2'si Jobgether'in başka şirket ilanını yeniden yayınlaması (Welo Global, Fingerprint), 2'si farklı şirketler (normal)
+
+### Kod incelemesi
+- Java (javalang) ve Python (ast) sözdizimi temiz
+- tools/elig.py ile Elig.java kuralları birebir aynı; staj (INTERN) kalıbı da aynı
+- Saklama kuralları (Yeni 30 gün, Favori 30 gün, Elendi 7 gün, Başvuru silinmez, "seen" ile tek görünme) Db.java'da doğru
+
+### Sorunlar ve yapılan düzeltmeler
+- Sürekli ölü kaynaklar sources.json'dan çıkarıldı: **Remote.co** (404/zaman aşımı), **Drupal Jobs** (bozuk XML/429) — son 12 taramanın hepsinde hata
+- Real Work From Anywhere RSS'i hep "bozuk XML" veriyordu → cloud_scan.py RSS okuyucusu artık kaçışsız `&` ve kontrol karakterlerini temizleyip bir kez daha deniyor
+- report.yml ("Kaynak raporu") tools/jsearch_audit.py'ye her push'ta kendiliğinden çalışıp ~15 JSearch hakkını sayaca yazmadan harcayabiliyordu → artık sadece elle çalışır
+- build.yml: docs/, sources.json, README.md değişince gereksiz yeni APK derlenmesin (paths-ignore)
+- tools/__pycache__ repodan çıkarıldı, .gitignore'a eklendi
+
+### İzlenecekler / riskler (düzeltilmedi)
+- ashby:raycast bu taramada ilk kez 404 verdi; gelecek hafta da ölü ise çıkar
+- İmza anahtarı (app/uzaktanis.jks) ve şifresi herkese açık repoda: başkası aynı imzayla "güncelleme" gibi görünen APK yapabilir. Değiştirmek telefondaki uygulamanın kaldırılıp yeniden kurulmasını (verinin silinmesini) gerektirir → kullanıcı kararı
+- Workable ilanlarında tarih yoksa "şimdi" sayılıyor (eski ilan yeni görünebilir; şu an etkisi yok)
+- Elendi'den "Geri al" ile Yeni'ye dönen ilan, ekleme tarihi 30 günü geçmişse hemen silinebilir (küçük)
+- README hâlâ ML Kit çevirisini anlatıyor (artık Gemini)
+
+### Sunulan fikirler
+1. **Yeni ilan bildirimi**: telefon günde 1–2 kez arka planda jobs.json'u indirip yeni 🇹🇷 ilan varsa bildirim göstersin. Fayda: uygulamayı açmadan haberdar olma. Zorluk: orta (WorkManager).
+2. **Başvuru takibi aşamaları**: Başvuru'daki ilana durum (Bekliyor / Görüşme / Ret / Teklif) + kısa not + 14 gün sonra "dönüş geldi mi?" hatırlatması. Fayda: başvurular kaybolmaz. Zorluk: orta-kolay.
+3. **Türkiye'den işe alan şirket tohum listesi**: Türkiye'de ekip kuran/EOR ile işe alan şirketleri (ör. Insider, Jobgether benzeri platformlar, Türk kökenli girişimler) keşif sistemine elle ekle; mevcut otomatik keşif onların Greenhouse/Lever/Ashby/Workable sayfalarını bulsun. Fayda: Himalayas'a bağımlılık azalır (şu an ilanların %73'ü oradan). Zorluk: kolay.
+4. **Otomatik sağlık uyarısı**: bulut tarama, 🇹🇷 ilan sayısı birden %50 düşerse veya bir kaynak 3 taramadır hata verirse GitHub'da "issue" açsın (GitHub e-posta gönderir). Fayda: bozulma haftalık kontrolü beklemeden fark edilir. Zorluk: kolay.

@@ -1,7 +1,6 @@
 name: Kaynak raporu
 on:
-  push:
-    paths: ['tools/jsearch_audit.py', '.github/workflows/report.yml']
+  # Sadece elle çalıştırılır: her çalışma ~15 JSearch hakkı harcar ve bulutun aylık sayacına yazılmaz
   workflow_dispatch:
 jobs:
   report:

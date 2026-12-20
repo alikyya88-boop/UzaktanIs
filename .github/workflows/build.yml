@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-    paths-ignore: ['tools/**', '.github/workflows/report.yml', '.github/workflows/cloud.yml']
+    paths-ignore: ['tools/**', 'docs/**', 'sources.json', 'README.md', '.github/keepalive.txt', '.github/workflows/report.yml', '.github/workflows/cloud.yml']
   workflow_dispatch:
 permissions:
   contents: write

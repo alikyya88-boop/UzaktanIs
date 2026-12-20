@@ -168,7 +168,14 @@ def hn():
                 out.append(J("hn", c["id"], first[:160], first.split("|")[0][:60], "Remote", "", "", f"https://news.ycombinator.com/item?id={c['id']}", txt, ts))
     return out
 def rss(name, url, remote_only):
-    root = ET.fromstring(get(url).encode("utf-8"))
+    txt = get(url)
+    try:
+        root = ET.fromstring(txt.encode("utf-8"))
+    except ET.ParseError:
+        # Bazı siteler bozuk XML veriyor (kaçışsız & veya kontrol karakteri): temizleyip bir kez daha dene
+        txt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", txt)
+        txt = re.sub(r"&(?!(?:#\d+|#x[0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);)", "&amp;", txt)
+        root = ET.fromstring(txt.encode("utf-8"))
     out = []
     for el in root.iter():
         if el.tag.split("}")[-1] not in ("item", "entry"): continue

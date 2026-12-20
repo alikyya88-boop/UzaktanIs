@@ -12,11 +12,6 @@
    "remoteOnly": true
   },
   {
-   "name": "Remote.co",
-   "url": "https://remote.co/feed/?post_type=job_listing",
-   "remoteOnly": true
-  },
-  {
    "name": "Jobspresso",
    "url": "https://jobspresso.co/feed/?post_type=job_listing",
    "remoteOnly": true
@@ -99,11 +94,6 @@
   {
    "name": "Smashing Jobs",
    "url": "https://www.smashingmagazine.com/jobs/feed/",
-   "remoteOnly": false
-  },
-  {
-   "name": "Drupal Jobs",
-   "url": "https://jobs.drupal.org/filtered-jobs/%25/%25/%25/%25/%25/feed",
    "remoteOnly": false
   }
  ],
