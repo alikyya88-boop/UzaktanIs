@@ -277,6 +277,75 @@ def recruitee(s):
                      x.get("careers_url"), (x.get("description") or "") + (x.get("requirements") or ""), ts, x.get("careers_apply_url", ""), trhint=tr))
     return out
 
+# ---------------- Jooble ve Careerjet (resmî, ücretsiz ilan servisleri; Türkiye dahil) ----------------
+# Anahtarlar GitHub gizli ayarlarında: JOOBLE_KEY, CAREERJET_KEY. Yoksa bu kaynaklar atlanır.
+TR_LOC = re.compile(r"(?i)türkiye|turkey|turkiye|istanbul|i̇stanbul|ankara|izmir|i̇zmir|bursa|antalya|kocaeli|adana|konya|eskişehir|gaziantep|mersin|kayseri")
+
+def jooble():
+    key = os.environ.get("JOOBLE_KEY", "").strip()
+    if not key: raise RuntimeError("SKIP: JOOBLE_KEY gizli ayarı yok")
+    bases = ["https://tr.jooble.org/api/", "https://jooble.org/api/"]
+    out, seen, base = [], set(), None
+    for kw in ["uzaktan", "remote", "evden çalışma", "home office"]:
+        for page in range(1, 4):
+            body = json.dumps({"keywords": kw, "location": "Türkiye", "page": page, "ResultOnPage": 50}).encode()
+            o, err = None, None
+            for b in ([base] if base else bases):
+                try:
+                    req = urllib.request.Request(b + key, data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
+                    with urllib.request.urlopen(req, timeout=40) as f: o = json.loads(f.read().decode("utf-8", "replace"))
+                    base = b; break
+                except Exception as e: err = e
+            if o is None: raise err
+            a = o.get("jobs") or []
+            fresh = 0
+            for x in a:
+                jid = str(x.get("id") or x.get("link"))
+                if jid in seen: continue
+                seen.add(jid)
+                ts = iso(x.get("updated"))
+                if ts and ts < CUT: continue
+                fresh += 1
+                blob = " ".join(str(x.get(k) or "") for k in ("title", "snippet", "type", "location"))
+                if not looks_remote(blob): continue
+                loc = x.get("location") or "Türkiye"
+                out.append(J("Jooble", jid, " ".join(plain(x.get("title")).split()), x.get("company"), loc, x.get("type"), x.get("salary") or "",
+                             x.get("link"), x.get("snippet") or "", ts or NOW, x.get("link", ""), trhint=bool(TR_LOC.search(loc))))
+            if len(a) < 50 or fresh == 0: break
+    return out
+
+def careerjet():
+    key = os.environ.get("CAREERJET_KEY", "").strip()
+    if not key: raise RuntimeError("SKIP: CAREERJET_KEY gizli ayarı yok")
+    try: ip = get("https://api.ipify.org", timeout=15).strip()
+    except Exception: ip = "1.1.1.1"
+    auth = "Basic " + __import__("base64").b64encode((key + ":").encode()).decode()
+    out, seen = [], set()
+    for kw in ["uzaktan", "remote", "evden çalışma"]:
+        for page in range(1, 4):
+            q = urllib.parse.urlencode({"locale_code": "tr_TR", "keywords": kw, "sort": "date", "page": page, "page_size": 100,
+                                        "fragment_size": 400, "user_ip": ip, "user_agent": UA})
+            o = json.loads(get("https://search.api.careerjet.net/v4/query?" + q, {"Authorization": auth}))
+            if o.get("type") not in (None, "JOBS"): raise RuntimeError(f"Careerjet: {o.get('type')} {str(o.get('message'))[:80]}")
+            a = o.get("jobs") or []
+            fresh = 0
+            for x in a:
+                u = x.get("url") or ""
+                if not u or u in seen: continue
+                seen.add(u)
+                d = x.get("date") or ""
+                try: ts = parsedate_to_datetime(d).timestamp()
+                except Exception: ts = iso(d)
+                if ts and ts < CUT: continue
+                fresh += 1
+                desc = x.get("description") or ""
+                if not looks_remote(" ".join([x.get("title") or "", desc, x.get("locations") or ""])): continue
+                loc = x.get("locations") or "Türkiye"
+                out.append(J("Careerjet", hashlib.md5(u.encode()).hexdigest()[:16], x.get("title"), x.get("company"), loc, "",
+                             x.get("salary") or "", u, desc, ts or NOW, u, trhint=True))
+            if len(a) < 100 or fresh == 0 or page >= int(o.get("pages") or 1): break
+    return out
+
 ATS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby, "workable": workable,
        "smartrecruiters": smartrecruiters, "recruitee": recruitee}
 
@@ -336,7 +405,7 @@ def discover(companies, state, known):
 # Akıllı kullanım: daha önce görülen ilanlar hatırlanır; bir aramada yeni ilan çıktıkça sonraki sayfaya geçilir,
 # yeni çıkmayınca bırakılır. Böylece günlük sınırlı hak sadece YENİ ilanlara harcanır. Bulunan ilanlar 15 gün saklanır.
 JS_QUERIES = [["uzaktan", "tr", "tr"], ["remote", "tr", ""], ["remote via linkedin", "tr", ""],
-              ["remote via indeed", "tr", ""], ["evden çalışma", "tr", "tr"], ["work from home", "tr", ""]]
+              ["remote via glassdoor", "tr", ""], ["remote via indeed", "tr", ""], ["evden çalışma", "tr", "tr"], ["work from home", "tr", ""]]
 JS_DAILY, JS_MONTHLY = 6, 190
 
 def _keep_recent(store):
@@ -564,7 +633,7 @@ def main():
     state_path = os.path.join(OUT, "state.json")
     state = json.load(open(state_path)) if os.path.exists(state_path) else {}
     tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Himalayas 🇹🇷": himalayas_tr, "Arbeitnow": arbeitnow,
-             "Working Nomads": wn, "Hacker News": hn,
+             "Working Nomads": wn, "Hacker News": hn, "Jooble": jooble, "Careerjet": careerjet,
              "We Work Remotely": lambda: rss("wwr", "https://weworkremotely.com/remote-jobs.rss", True)}
     for r in cfg["rss"]:
         tasks["RSS: " + r["name"]] = (lambda n=r["name"], u=r["url"], ro=r["remoteOnly"]: rss(n, u, ro))
@@ -584,7 +653,10 @@ def main():
         for f in cf.as_completed(fut):
             n = fut[f]
             try: results[n] = f.result()
-            except Exception as e: stats[n] = {"err": str(e)[:120]}
+            except Exception as e:
+                m = str(e)
+                if m.startswith("SKIP: "): stats[n] = {"skip": m[6:]}; results[n] = []
+                else: stats[n] = {"err": m[:120]}
     results["JSearch"] = jsearch(state, stats)
     results["SerpApi (Google Jobs)"] = serpapi(state, stats)
 
@@ -600,17 +672,19 @@ def main():
             if j["tr"] and e != 3: e = 2
             c[{0: "unknown", 1: "ok", 2: "tr", 3: "blocked"}[e]] += 1
             mention = bool(TRWORD.search(j["l"] + " " + (j["d"] or "")))
-            if e == 2 or (e in (0, 1) and mention):
-                if e != 2: c["candidate"] += 1
+            # 2 = Türkiye açıkça yazıyor; 1 = ülke şartı yok (🌍 Dünya sekmesi); 0 + Türkiye geçiyor = Gemini'ye aday
+            if e in (1, 2) or (e == 0 and mention):
+                if e == 0: c["candidate"] += 1
                 dk = norm(j["c"]) + "|" + norm(j["t"])
                 if dk in jobs:
                     dups += 1
-                    if e == 2 and jobs[dk]["e"] != 2: jobs[dk].update(e=2)
+                    rank = {2: 3, 1: 2, 0: 1}
+                    if rank[e] > rank[jobs[dk]["e"]]: jobs[dk].update(e=e)
                     continue
                 d = j["d"] or ""
                 jobs[dk] = {"k": (j["id"] if j["id"].startswith(("jsearch:", "serp:")) else f"{j['s']}:{j['id']}"), "dk": dk, "s": j["s"],
                             "t": j["t"], "c": j["c"], "l": j["l"], "jt": j["jt"], "sal": j["sal"], "u": j["u"], "au": j["au"],
-                            "d": d[:12000], "ts": j["ts"], "e": e}
+                            "d": d[:12000] if e == 2 else d[:6000], "ts": j["ts"], "e": e}
         st.update(c)
 
     # Keşif: Türkiye ilanı veren şirketlerin kendi kariyer sayfaları (bir sonraki taramada taranır)
@@ -634,7 +708,8 @@ def main():
     kesif = stats.get("_keşif", {})
     err = {k: v for k, v in stats.items() if "err" in v and not k.startswith("_")}
     L = [f"# Uzaktan İş – Bulut tarama raporu", f"Tarih: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC", "",
-         f"**Telefona giden ilan (🇹🇷 + Gemini'ye aday): {len(jobs)}** · tekrar ayıklanan: {dups}", "",
+         f"**Telefona giden ilan: {len(jobs)}** (🇹🇷 {sum(1 for j in jobs.values() if j['e'] == 2)} · 🌍 dünya geneli "
+         f"{sum(1 for j in jobs.values() if j['e'] == 1)} · Gemini'ye aday {sum(1 for j in jobs.values() if j['e'] == 0)}) · tekrar ayıklanan: {dups}", "",
          f"Şirket keşfi: {kesif}", "",
          "| Kaynak | Toplam (15 gün, uzaktan) | 🇹🇷 Türkiye | Aday | Ülke şartı yok | Belirsiz | Başka ülke | Staj |", "|---|---|---|---|---|---|---|---|"]
     for k, v in sorted(ok.items(), key=lambda x: (-x[1]["tr"], -x[1]["raw"])):

@@ -19,9 +19,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity implements Engine.Listener {
-    static final int[] TAB_STATUS = {Db.NEW_TR, Db.FAV, Db.APPLIED, Db.REJECTED};
-    static final String[] TAB_NAME = {"🇹🇷 Türkiye", "⭐ Favori", "✅ Başvuru", "✖ Elendi"};
-    static final int TABS = 4;
+    static final int[] TAB_STATUS = {Db.NEW_TR, Db.NEW_WORLD, Db.FAV, Db.APPLIED, Db.REJECTED};
+    static final String[] TAB_NAME = {"🇹🇷 Türkiye", "🌍 Dünya", "⭐ Favori", "✅ Başvuru", "✖ Elendi"};
+    static final int TABS = 5;
 
     int tab = 0;
     List<Job> items = new ArrayList<>();
@@ -67,7 +67,7 @@ public class MainActivity extends Activity implements Engine.Listener {
         for (int i = 0; i < TABS; i++) {
             final int idx = i;
             Button t = Ui.button(c, TAB_NAME[i], Ui.CARD);
-            t.setTextSize(12);
+            t.setTextSize(11);
             t.setPadding(Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6));
             t.setOnClickListener(v -> { tab = idx; reload(); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -185,7 +185,7 @@ public class MainActivity extends Activity implements Engine.Listener {
                 break;
             case Db.NEW_WORLD:
                 empty.setText(Engine.refreshing.get() ? "İlanlar toplanıyor…"
-                        : "Şu an karar vermediğin yeni ilan yok.\n⟳ Yenile ile yenilerini ara.");
+                        : "Şu an dünya geneli yeni ilan yok.\nBurada ülke şartı koymayan (her yerden başvurulabilen) uzaktan ilanlar listelenir.\n⟳ Yenile ile yenilerini ara.");
                 break;
             case Db.FAV:
                 empty.setText("Henüz favori yok.\nBeğendiğin ilanda ⭐ Favori'ye bas.\nFavoriler 1 ay sonra otomatik silinir; başvurduğunda Başvurular'a taşı.");

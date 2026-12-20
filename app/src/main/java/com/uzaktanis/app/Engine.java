@@ -106,13 +106,16 @@ public class Engine {
         int added = db.insertAll(all, now);
         String check = db.reconcileCloud(all);
         p.edit().putString("cloudCheck", check).apply();
-        int tr = 0;
-        for (Job j : all) if (j.elig == Elig.TURKEY) tr++;
+        int tr = 0, world = 0;
+        for (Job j : all) {
+            if (j.elig == Elig.TURKEY) tr++;
+            else if (j.elig == Elig.OK) world++;
+        }
         String hhmm = new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US).format(new java.util.Date(gen));
         p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0))
                 .putBoolean("cloudEverOk", true)
-                .putString("cloudStatus", "✅ Son bulut taraması: " + hhmm + " · " + tr + " Türkiye ilanı (+" + (all.size() - tr)
-                        + " Gemini'ye aday)").apply();
+                .putString("cloudStatus", "✅ Son bulut taraması: " + hhmm + " · " + tr + " Türkiye + " + world + " dünya geneli ilan (+"
+                        + (all.size() - tr - world) + " Gemini'ye aday)").apply();
         String m = added + " yeni ilan eklendi (bulut taraması: " + hhmm + ")";
         if (removed > 0) m += " · " + removed + " eski ilan otomatik silindi";
         return m;
@@ -234,7 +237,7 @@ public class Engine {
         p.edit().putLong("lastRefresh", now).putLong("batchStart", added > 0 ? now : p.getLong("batchStart", 0)).apply();
         String m = added + " yeni ilan eklendi";
         if (added - blocked > 0 || blocked > 0)
-            m = (added - blocked) + " yeni Türkiye ilanı (" + blocked + " ilan Türkiye'yi yazmadığı için elendi)";
+            m = (added - blocked) + " yeni ilan (🇹🇷 + 🌍) · " + blocked + " ilan konum şartı yüzünden elendi";
         if (interns > 0) m += " · " + interns + " staj ilanı elendi";
         m += " · " + okSites + " site";
         if (companies > 0) m += " + " + okCompanies + " şirket tarandı";
