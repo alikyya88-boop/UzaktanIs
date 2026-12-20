@@ -509,6 +509,55 @@ def serpapi(state, stats):
                                       "used_this_month": sp["used"], "saklanan_15gun": len(store)}
     return list(store.values())
 
+# ---------------- sağlık kontrolü (bozulma uyarısı) ----------------
+# Uyarı çıkarsa ALERT_FILE'a yazılır; iş akışı bunu GitHub "issue" olarak açar (GitHub sana e-posta atar).
+# Aynı sorun için tekrar tekrar uyarı gelmez: sorun düzelince yeniden kurulur.
+ALERT_FILE = os.environ.get("ALERT_FILE", "alert.md")
+
+def health(state, stats, jobs):
+    h = state.setdefault("health", {})
+    tot_hist, src_hist = h.setdefault("tot", []), h.setdefault("src", {})
+    fails, opened = h.setdefault("fail", {}), h.setdefault("open", {})
+    tr_now = sum(1 for j in jobs.values() if j["e"] == 2)
+    alerts, active = [], set()
+
+    def med(a): a = sorted(a); return a[len(a) // 2]
+
+    if len(tot_hist) >= 4 and tr_now < 0.5 * med(tot_hist):
+        active.add("tot")
+        if "tot" not in opened:
+            alerts.append(f"Türkiye ilanı sayısı birden düştü: şimdi {tr_now}, son taramalarda genelde {med(tot_hist)}.")
+    for name, st in stats.items():
+        if name.startswith("_"): continue
+        if "err" in st:
+            fails[name] = fails.get(name, 0) + 1
+            if fails[name] == 3:
+                alerts.append(f"'{name}' kaynağı 3 taramadır hata veriyor: {st['err'][:100]}")
+        else:
+            fails.pop(name, None)
+        hist = src_hist.setdefault(name, [])
+        now = st.get("tr", 0) if "err" not in st else 0
+        key = "src:" + name
+        if len(hist) >= 4 and med(hist) >= 10 and now == 0:
+            active.add(key)
+            if key not in opened:
+                alerts.append(f"'{name}' normalde ~{med(hist)} Türkiye ilanı getirirken bu taramada 0 getirdi.")
+        hist.append(now); del hist[:-8]
+    for k in list(fails):
+        if k not in stats: del fails[k]
+    for k in list(src_hist):
+        if k not in stats: del src_hist[k]
+    tot_hist.append(tr_now); del tot_hist[:-12]
+    h["open"] = {k: True for k in active}
+    if os.environ.get("TEST_ALERT"):
+        alerts.append("(Deneme) Bu bir deneme uyarısıdır: uyarı sistemi çalışıyor. Bir şey yapmana gerek yok.")
+    if alerts:
+        body = ["Bulut taramasında dikkat isteyen bir durum var:", ""] + [f"- {a}" for a in alerts] + [
+            "", f"Şu anki Türkiye ilanı: {tr_now}. Ayrıntı: data dalındaki REPORT.md",
+            "", "_Bu uyarıyı otomatik bulut tarama açtı. Sorun düzelince bu issue'yu kapatabilirsin._"]
+        open(ALERT_FILE, "w").write("\n".join(body) + "\n")
+    return alerts
+
 # ---------------- çalıştır ----------------
 def main():
     cfg = json.load(open("sources.json"))
@@ -565,14 +614,19 @@ def main():
         st.update(c)
 
     # Keşif: Türkiye ilanı veren şirketlerin kendi kariyer sayfaları (bir sonraki taramada taranır)
-    tr_companies = sorted({j["c"] for j in jobs.values() if j["e"] == 2 and j["c"]})
+    # + tohum listesi (sources.json → seed_companies): Türkiye'den uzaktan işe alan bilinen şirketler
+    seeds = [s for s in cfg.get("seed_companies", []) if s]
+    tr_companies = sorted({j["c"] for j in jobs.values() if j["e"] == 2 and j["c"]} | set(seeds))
     tried, hits = discover(tr_companies, state, known)
+    disc = state.get("ats", {})
     stats["_keşif"] = {"şirket": len(tr_companies), "deneme": tried, "yeni_bulunan_sayfa": hits,
-                       "toplam_keşfedilen": sum(len(v) for v in state.get("ats", {}).values())}
+                       "toplam_keşfedilen": sum(len(v) for v in disc.values()),
+                       "tohum": len(seeds), "tohumdan_bulunan": sum(1 for s in seeds if s in disc)}
     gen = int(NOW * 1000)
     json.dump({"generated": gen, "count": len(jobs), "jobs": list(jobs.values())}, open(os.path.join(OUT, "jobs.json"), "w"), ensure_ascii=False)
     json.dump({"generated": gen, "sources": stats, "dups": dups}, open(os.path.join(OUT, "report.json"), "w"), ensure_ascii=False, indent=1)
     state.get("jsearch", {}).pop("cache_unused", None)
+    alerts = health(state, stats, jobs)
     json.dump(state, open(state_path, "w"), ensure_ascii=False)
 
     # İnsan okunur rapor
@@ -589,6 +643,7 @@ def main():
           json.dumps({"JSearch": stats.get("JSearch", {}), "SerpApi": stats.get("SerpApi (Google Jobs)", {})}, ensure_ascii=False, indent=1), "```",
           "", "## Ulaşılamayan kaynaklar"]
     L += [f"- {k}: {v['err']}" for k, v in sorted(err.items())] or ["- yok"]
+    L += ["", "## Sağlık uyarıları"] + ([f"- {a}" for a in alerts] or ["- yok"])
     open(os.path.join(OUT, "REPORT.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 

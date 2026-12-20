@@ -48,3 +48,9 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 2. **Başvuru takibi aşamaları**: Başvuru'daki ilana durum (Bekliyor / Görüşme / Ret / Teklif) + kısa not + 14 gün sonra "dönüş geldi mi?" hatırlatması. Fayda: başvurular kaybolmaz. Zorluk: orta-kolay.
 3. **Türkiye'den işe alan şirket tohum listesi**: Türkiye'de ekip kuran/EOR ile işe alan şirketleri (ör. Insider, Jobgether benzeri platformlar, Türk kökenli girişimler) keşif sistemine elle ekle; mevcut otomatik keşif onların Greenhouse/Lever/Ashby/Workable sayfalarını bulsun. Fayda: Himalayas'a bağımlılık azalır (şu an ilanların %73'ü oradan). Zorluk: kolay.
 4. **Otomatik sağlık uyarısı**: bulut tarama, 🇹🇷 ilan sayısı birden %50 düşerse veya bir kaynak 3 taramadır hata verirse GitHub'da "issue" açsın (GitHub e-posta gönderir). Fayda: bozulma haftalık kontrolü beklemeden fark edilir. Zorluk: kolay.
+
+### 2026-12-20 (aynı gün, kullanıcı onayıyla)
+- Kullanıcı fikir 3 ve 4'ü onayladı, 1 ve 2'yi istemedi (bildirim ve başvuru takibi tekrar önerilmeyecek)
+- Fikir 3 yapıldı: sources.json → `seed_companies` (~65 şirket). Bulut keşfi bunların kariyer sayfalarını arar; REPORT.md'de "tohum / tohumdan_bulunan" sayıları
+- Fikir 4 yapıldı: cloud_scan.py `health()` + cloud.yml issue adımı. Uyarılar: Türkiye ilanı son taramaların ortancasının yarısının altına düşerse; ortanca ≥10 🇹🇷 getiren kaynak 0 getirirse; bir kaynak 3 taramadır hata verirse. Aynı sorun düzelene kadar tekrar uyarmaz. Elle "test_uyari" ile denenebilir
+- İmza anahtarı riski kullanıcıya anlatıldı; karar bekleniyor

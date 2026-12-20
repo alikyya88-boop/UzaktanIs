@@ -3,11 +3,17 @@ on:
   schedule:
     - cron: '17 */6 * * *'   # 6 saatte bir (JSearch günde 1 kez)
   workflow_dispatch:
+    inputs:
+      test_uyari:
+        description: 'Deneme uyarısı gönder (uyarı sistemini test eder)'
+        type: boolean
+        default: false
   push:
     branches: [ main ]
     paths: ['tools/cloud_scan.py', 'tools/elig.py', '.github/workflows/cloud.yml', 'sources.json']
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: cloud-scan
   cancel-in-progress: false
@@ -28,6 +34,7 @@ jobs:
         env:
           JSEARCH_KEY: ${{ secrets.JSEARCH_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          TEST_ALERT: ${{ inputs.test_uyari && '1' || '' }}
         run: python tools/cloud_scan.py out
       - name: Yayınla (data dalı, tek commit)
         run: |
@@ -39,6 +46,16 @@ jobs:
           git add -A
           git commit -qm "Tarama $(date -u '+%F %H:%M') UTC"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+      - name: Uyarı varsa GitHub issue aç (e-posta gelir)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f alert.md ]; then
+            gh api "repos/${{ github.repository }}/issues" -f title="⚠ Uzaktan İş bulut tarama uyarısı ($(date -u '+%d.%m.%Y'))" -F body=@alert.md --jq .html_url
+          else
+            echo "Uyarı yok"
+          fi
       - name: Canlı tut (GitHub 60 gün kuralı)
         # Repoda 25 günden uzun süre değişiklik yoksa main'e küçük bir not yazar;
         # böylece GitHub otomatik taramayı hiç kapatmaz. (Bu yazma yeni APK derlemesini tetiklemez.)
