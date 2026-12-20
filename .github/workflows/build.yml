@@ -19,7 +19,27 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk UzaktanIs.apk
+      - name: Yeni anahtarla imzala (anahtar devri, Android 9+)
+        # Eski anahtar (app/uzaktanis.jks) herkese açık olduğu için imza yetkisi yeni gizli anahtara devredildi.
+        # Yeni anahtar ve şifresi sadece GitHub gizli ayarlarında: SIGN_KS_B64 (anahtar dosyası, base64) + SIGN_KS_PASS.
+        env:
+          SIGN_KS_PASS: ${{ secrets.SIGN_KS_PASS }}
+          SIGN_KS_B64: ${{ secrets.SIGN_KS_B64 }}
+        run: |
+          if [ -z "$SIGN_KS_PASS" ] || [ -z "$SIGN_KS_B64" ]; then echo "::error::SIGN_KS_PASS / SIGN_KS_B64 gizli ayarı eksik: APK yayınlanmadı"; exit 1; fi
+          KS="$RUNNER_TEMP/uzaktanis-v2.p12"
+          echo "$SIGN_KS_B64" | tr -d ' \r\n' | base64 -d > "$KS"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); echo "build-tools: $BT"
+          OLD="--ks app/uzaktanis.jks --ks-key-alias uzaktanis --ks-pass pass:uzaktanis --key-pass pass:uzaktanis"
+          NEW="--ks $KS --ks-type PKCS12 --ks-key-alias uzaktanis2 --ks-pass env:SIGN_KS_PASS"
+          "$BT/apksigner" rotate --out lineage.bin --old-signer $OLD --new-signer $NEW
+          "$BT/apksigner" sign $OLD --next-signer $NEW --lineage lineage.bin --rotation-min-sdk-version 28 \
+              --out UzaktanIs.apk app/build/outputs/apk/debug/app-debug.apk
+          "$BT/apksigner" verify -v --print-certs UzaktanIs.apk | tee verify.txt
+          "$BT/apksigner" lineage --in UzaktanIs.apk --print-certs -v || true
+          # Güvenlik kontrolü: Android 9+ imzası yeni anahtar olmalı
+          grep -qi "107db8286c844bac1245b3cbad5074c20a8a6d017201ede76a5189cb1dc35b50" verify.txt || { echo "::error::Yeni anahtar imzası bulunamadı"; exit 1; }
+          rm -f lineage.bin "$KS"
       - uses: actions/upload-artifact@v4
         with:
           name: UzaktanIs-apk
