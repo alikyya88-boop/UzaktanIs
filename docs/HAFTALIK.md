@@ -32,6 +32,7 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Sürekli ölü kaynaklar sources.json'dan çıkarıldı: **Remote.co** (404/zaman aşımı), **Drupal Jobs** (bozuk XML/429) — son 12 taramanın hepsinde hata
 - Real Work From Anywhere RSS'i hep "bozuk XML" veriyordu → cloud_scan.py RSS okuyucusu artık kaçışsız `&` ve kontrol karakterlerini temizleyip bir kez daha deniyor
 - report.yml ("Kaynak raporu") tools/jsearch_audit.py'ye her push'ta kendiliğinden çalışıp ~15 JSearch hakkını sayaca yazmadan harcayabiliyordu → artık sadece elle çalışır
+- Doğrulama: düzeltme sonrası tarama başarılı; Real Work From Anywhere artık okunuyor (81 ilan, 2 Gemini adayı), 🇹🇷+aday 277. APK build-28 başarılı (uygulama kodu değişmedi, kurmak gerekmez)
 - build.yml: docs/, sources.json, README.md değişince gereksiz yeni APK derlenmesin (paths-ignore)
 - tools/__pycache__ repodan çıkarıldı, .gitignore'a eklendi
 
