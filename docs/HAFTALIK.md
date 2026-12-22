@@ -82,6 +82,8 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Düzeltme (cloud_scan.py): ev işleri (bakıcı, dadı…), ilan sahibinin kendisinin evden çalışması, "uzaktan değildir", haftanın belli günleri ofis ve yan hak olarak geçen home office artık uzaktan sayılmıyor. Eldeki 40 Jooble ilanından 9'u elendi (hepsi uzaktan değil), 31'i kaldı. Ev işi / ilan sahibi / "uzaktan değildir" kuralları JSearch'te de geçerli
 - Aynı yerde kaçırma hatası: Jooble aranan kelimeyi <b> içine aldığı için "remote  position" çift boşluklu geliyor ve kalıba uymuyordu → boşluklar birleştiriliyor. Sonraki taramada Jooble sayısına ve yeni gelenlerin gerçekten uzaktan olup olmadığına bak (açık iş 6)
 
+- Yayın sonrası tarama (23:12 UTC): bakıcı ilanı gitti; Jooble 42 ilan. Boşluk düzeltmesi 14 yeni ilan getirdi, 5'i tam uzaktan değildi (Uber, Hasbro, 2 Carrier, Vodafone) → ofis günü/oranı, "uzaktan çalışma kiti" ve "flexibility/opportunity to work remotely" kalıpları da eklendi
+
 ### 2026-12-22 — Bakım düzeni değişti
 - Kullanıcı her şeyin claude.ai projesinde olmasını istedi. Zamanlanmış görev (trig_01Rjd38a2WdAnkNBjb5BYe4d) projeye taşınamıyor ve her hafta ayrı oturum açıyordu → KAPATILDI (silinmedi).
 - (GEÇERSİZ, 22.12 aynı gün değişti) send_later zinciri iptal edildi. GÜNCEL DÜZEN: kullanıcı projedeki bir sohbetten "Uzaktan İş haftalık bakım" zamanlanmış görevini kurdu (her pazar 11:37 İstanbul, kendiliğinden tekrarlar). Yeni hatırlatma/görev KURMA. Talimat: docs/BAKIM_TALIMATI.md

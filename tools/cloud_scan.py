@@ -60,9 +60,11 @@ NOT_REMOTE = re.compile(r"(?i)\b(uzaktan|evden|remote|home ?office)( çalışma)
                         r"|\bnot (a )?(fully )?remote\b(?!-)|\bno remote (work|option|position)s?\b(?! experience)|\bremote work(ing)? is not\b")
 # haftanın belli günleri ofis
 OFFICE_DAYS = re.compile(r"(?i)\boffice\b[^.]{0,40}\b(\d|one|two|three|four) days?( per| a| each)? week|\b(\d|one|two|three|four) days?( per| a| each)? week[^.]{0,20}\b(in|at|from) (the|our) (\w+ )?office\b"
-                         r"|haftada \d gün (ofis|uzaktan|evden|home ?office)|haftanın \d günü (ofis|uzaktan|evden|home ?office)")
+                         r"|haftada \d gün (ofis|uzaktan|evden|home ?office)|haftanın \d günü (ofis|uzaktan|evden|home ?office)"
+                         r"|\d+ ?% of (their|your|the) (working )?time in[- ](the )?office|\b(on-?site|in[- ](the )?office|on site) on (mon|tues|wednes|thurs|fri)days?\b")
 # yan hak ya da seçenek olarak geçen ifadeler; tek başına uzaktan iş olduğunu göstermez
 PERK = re.compile(r"(?i)(home office|remote work(ing)?|work from home) (allowance|stipend|budget|support|setup|equipment|opportunit(y|ies)|desteği|yardımı)"
+                  r"|(opportunity|flexibility|option|possibility) to work remotely|unless approved for [^.]{0,20}remote work|uzaktan çalışma (kiti|desteği|ekipmanı)"
                   r"|\bat [\w ]{1,30} or (from )?home office|möglichkeit zum mobilen arbeiten[^.]{0,30}home office")
 def flat(s): return " ".join((s or "").split())
 def not_remote(title, text):
