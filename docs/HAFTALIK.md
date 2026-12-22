@@ -66,3 +66,10 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Uygulama v3.5: DB sürüm 4 → telefondaki 🌍 ilanlar yeni kurallarla yeniden kontrol edilir
 - 2026-12-22: Kullanıcının listesi incelendi. Şirket tohum listesine çağrı merkezi (Foundever, Concentrix, Teleperformance, Transcom, TTEC, SupportYourApp, ModSquad, 5CA, TaskUs, Majorel/Webhelp, Konecta, Alorica…) ve yapay zekâ/dil şirketleri (Welocalize, OneForma, Clickworker, CrowdGen, micro1…) eklendi. Workday kullananlar bulunamayabilir → haftalık raporda kontrol et
 - JSearch: arama sırası her gün dönüyor, bir arama en fazla 3 sayfa (Glassdoor araması da sıra alsın; 21.12'de 'via glassdoor' 1 ilan getirdi, o da LinkedIn yayıncılı)
+
+### Gelecek hafta kontrol et (kullanıcıya söz verildi)
+- JSearch "remote via glassdoor" gerçekten Glassdoor yayıncılı ilan getirdi mi? Getirmediyse kaldırmayı ve yerine daha verimli bir arama koymayı öner
+- Yeni bulunan şirket sayfaları (Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland) 🇹🇷 ilan getirdi mi? Bulunamayan 22 şirket (çoğu Workday olabilir) → gerekirse Workday desteği öner
+- JOOBLE_KEY / CAREERJET_KEY gizli ayarları taramaya ulaştı mı (log'da *** görünmeli)? Jooble/Careerjet ilan getiriyor mu?
+- ashby:deel 404 sürüyor mu (sağlık uyarısı 3. hatada açılır) → ölü ise çıkar
+- 🌍 Dünya sekmesi sayısı ve yanlış eleme var mı (Europe/EMEA kararları)
