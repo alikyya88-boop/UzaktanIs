@@ -77,6 +77,11 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - 2026-12-22: Jooble çalışıyor (anahtar eklendi, ilk taramada 92 ilan) ama uzaktan olmayan ilanlar geliyordu (metinde 'remote support' vb.) → Jooble/Careerjet için strict_remote: başlık/konumda uzaktan ya da metinde net ifade. Örnekte 92→39. Bazı '... - Turkey' başlıklı muhtemel uzaktan ilanlar da eleniyor (bilinçli tercih: yanlış ilan yerine eksik ilan). Careerjet 403: yayıncı hesabı onay bekliyor olabilir → haftalık kontrol
 - 2026-12-22: Tekrar kontrolü: aynı anahtar/link/şirket+başlık 0. Bulunan tek gerçek tekrar Türkçe harf farkıydı ('DOĞA İNSAN' vs 'Doğa İnsan', Jooble + yenibiriş) → norm() Türkçe harfleri ve büyük/küçük farkını birleştiriyor, şirket ekleri (Ltd. Şti. vb.) atılıyor. Jobgether'in şirket adını gizlediği kopyalar birleştirilemiyor (bilinen sınır)
 
+### 2026-12-23 — kullanıcı: "bu ilan kriterlere uyuyor mu" (Jooble, Esenyurt bebek bakıcısı)
+- Sebep: metindeki "Home office çalışmaktayım" (ilanı veren kişi) strict_remote'taki "home office" kalıbına uyuyordu
+- Düzeltme (cloud_scan.py): ev işleri (bakıcı, dadı…), ilan sahibinin kendisinin evden çalışması, "uzaktan değildir", haftanın belli günleri ofis ve yan hak olarak geçen home office artık uzaktan sayılmıyor. Eldeki 40 Jooble ilanından 9'u elendi (hepsi uzaktan değil), 31'i kaldı. Ev işi / ilan sahibi / "uzaktan değildir" kuralları JSearch'te de geçerli
+- Aynı yerde kaçırma hatası: Jooble aranan kelimeyi <b> içine aldığı için "remote  position" çift boşluklu geliyor ve kalıba uymuyordu → boşluklar birleştiriliyor. Sonraki taramada Jooble sayısına ve yeni gelenlerin gerçekten uzaktan olup olmadığına bak (açık iş 6)
+
 ### 2026-12-22 — Bakım düzeni değişti
 - Kullanıcı her şeyin claude.ai projesinde olmasını istedi. Zamanlanmış görev (trig_01Rjd38a2WdAnkNBjb5BYe4d) projeye taşınamıyor ve her hafta ayrı oturum açıyordu → KAPATILDI (silinmedi).
 - (GEÇERSİZ, 22.12 aynı gün değişti) send_later zinciri iptal edildi. GÜNCEL DÜZEN: kullanıcı projedeki bir sohbetten "Uzaktan İş haftalık bakım" zamanlanmış görevini kurdu (her pazar 11:37 İstanbul, kendiliğinden tekrarlar). Yeni hatırlatma/görev KURMA. Talimat: docs/BAKIM_TALIMATI.md
