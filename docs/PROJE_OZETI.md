@@ -5,7 +5,8 @@
 - **Uygulama:** Java Android, sürüm **3.5** (build-31). APK: GitHub Releases → build-N.
 - **Bulut tarama:** GitHub Actions, 6 saatte bir (`tools/cloud_scan.py`, `tools/elig.py`, `.github/workflows/cloud.yml`). Sonuç `data` dalına yazılır (jobs.json, REPORT.md, report.json, state.json). Telefon jobs.json'u indirir.
 - **Kaynak listesi:** `sources.json` (RSS + şirket kariyer sayfaları + `seed_companies` şirket listesi). Yeni APK gerekmeden düzenlenebilir.
-- **Haftalık bakım:** Her hafta zamanlanmış görev çalışır. Notlar repoda `docs/HAFTALIK.md` dosyasında; "Gelecek hafta kontrol et" listesi de orada.
+- **Haftalık bakım:** claude.ai projesindeki bir sohbetten, `docs/BAKIM_TALIMATI.md` talimatıyla her pazar 11:37 kurulacak (eski görev kapatıldı). Notlar ve **açık işler listesi** `docs/HAFTALIK.md` dosyasının sonunda.
+- **Tanıtım sayfası:** alikyya88-boop.github.io/UzaktanIs (GitHub Pages, `docs/index.html`; Careerjet yayıncı kaydı için).
 
 ## Kullanıcının kriterleri
 - Son 15 gün, **tamamen uzaktan**, staj yok.

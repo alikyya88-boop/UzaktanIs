@@ -71,7 +71,7 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - JSearch "remote via glassdoor" gerçekten Glassdoor yayıncılı ilan getirdi mi? Getirmediyse kaldırmayı ve yerine daha verimli bir arama koymayı öner
 - Yeni bulunan şirket sayfaları (Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland) 🇹🇷 ilan getirdi mi? Bulunamayan 22 şirket (çoğu Workday olabilir) → gerekirse Workday desteği öner
 - JOOBLE_KEY gizli ayarı taramaya ulaştı mı (log'da *** görünmeli)? Jooble ilan getiriyor mu?
-- Careerjet: kullanıcı vazgeçti (yayıncı formu gerçek web sitesi istiyor; GitHub/Netlify sayfası açmak istemedi). Kod duruyor, anahtar yoksa atlanıyor. Tekrar önerme. docs/index.html tanıtım sayfası hazır ama yayında değil
+- Careerjet: (güncellendi 22.12) kullanıcı devam etti; yayıncı sitesi alikyya88-boop.github.io kabul edildi, GitHub Pages (docs/index.html) yayında, CAREERJET_KEY eklendi. 22.12'de API 403 veriyordu (muhtemelen hesap onayı bekleniyor)
 - ashby:deel 404 sürüyor mu (sağlık uyarısı 3. hatada açılır) → ölü ise çıkar
 - 🌍 Dünya sekmesi sayısı ve yanlış eleme var mı (Europe/EMEA kararları)
 - 2026-12-22: Jooble çalışıyor (anahtar eklendi, ilk taramada 92 ilan) ama uzaktan olmayan ilanlar geliyordu (metinde 'remote support' vb.) → Jooble/Careerjet için strict_remote: başlık/konumda uzaktan ya da metinde net ifade. Örnekte 92→39. Bazı '... - Turkey' başlıklı muhtemel uzaktan ilanlar da eleniyor (bilinçli tercih: yanlış ilan yerine eksik ilan). Careerjet 403: yayıncı hesabı onay bekliyor olabilir → haftalık kontrol
@@ -81,3 +81,19 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Kullanıcı her şeyin claude.ai projesinde olmasını istedi. Zamanlanmış görev (trig_01Rjd38a2WdAnkNBjb5BYe4d) projeye taşınamıyor ve her hafta ayrı oturum açıyordu → KAPATILDI (silinmedi).
 - Yeni düzen: bakım her pazar 11:37 (İstanbul) projedeki bakım sohbetinin içinde hatırlatma (send_later) zinciriyle çalışır. Her bakımın İLK işi bir sonraki pazar için hatırlatmayı kurmak. Talimat: docs/BAKIM_TALIMATI.md
 - Kullanıcıya önerildi: tüm repoyu projeye GitHub ile bağlamak (Sync elle)
+
+## AÇIK İŞLER LİSTESİ (22.12.2026 itibarıyla — bakım sohbeti kapatıldı, her şey buraya devredildi)
+Bakım: Eski zamanlanmış görev KAPALI; 22.12 bakım sohbetine bağlı hatırlatma İPTAL edildi. Haftalık bakımı kullanıcı claude.ai projesindeki bir sohbetten docs/BAKIM_TALIMATI.md ile yeniden kuracak. Kurulmadıysa bakım çalışmıyor demektir.
+
+Kontrol edilecekler:
+1. Careerjet 403 hatası sürüyor mu? Sürüyorsa kullanıcıyla Careerjet yayıncı hesabındaki "API'ye erişim" sayfasına bak (onay durumu, anahtar doğru mu).
+2. JSearch "remote via glassdoor" (23.12 ilk sırada) Glassdoor yayıncılı ilan getirdi mi? Getirmiyorsa kaldır, yerine daha verimli arama öner.
+3. Yeni bulunan şirket sayfaları (Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland + Toptal, Appen, RWS, TELUS Digital, Insider, Trendyol…) 🇹🇷 ilan getiriyor mu? Bulunamayan ~22 şirket (Foundever, Concentrix, Transcom, 5CA, TaskUs, Welocalize, OneForma, Clickworker…) için Workday desteği gerekebilir → öner.
+4. ashby:deel 22.12'de 404 verdi; 3 taramadır sürerse sağlık uyarısı açılır → sources.json'dan çıkar.
+5. 🌍 Dünya sekmesi: yeni ülke/başlık kuralı yanlış ilan eliyor mu (Europe ve EMEA kararları; "AI Technical Mentor (US, Canada, Europe, MENA, APAC)" gibi çok bölgeli ilanlar başlık kuralıyla eleniyor — gerekirse düzelt).
+6. Jooble sıkı filtresi: "... - Turkey" başlıklı, muhtemelen uzaktan ama metinde açıkça yazmayan ilanlar eleniyor. Kayıp çoksa filtreyi gevşetmeyi değerlendir.
+7. KÜÇÜK SÖZ (kullanıcıya verildi): Ayarlar (⚙) ekranının altına uygulama sürüm numarasını ekle (yeni APK gerekir; versionCode/Name artır).
+8. Jobgether, şirket adını gizleyerek yeniden yayınladığı ilanlar yüzünden ara sıra aynı iş iki kez görünebilir (bilinen sınır, çözüm yok).
+9. Kullanıcı 3.5'i (build-31) kurdu mu bilinmiyor; telefonda sürüm Ayarlar → Uygulamalar → Uzaktan İş'ten görülüyor.
+
+Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma.
