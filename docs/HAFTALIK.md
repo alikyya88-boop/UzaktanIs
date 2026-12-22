@@ -74,3 +74,4 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Careerjet: kullanıcı vazgeçti (yayıncı formu gerçek web sitesi istiyor; GitHub/Netlify sayfası açmak istemedi). Kod duruyor, anahtar yoksa atlanıyor. Tekrar önerme. docs/index.html tanıtım sayfası hazır ama yayında değil
 - ashby:deel 404 sürüyor mu (sağlık uyarısı 3. hatada açılır) → ölü ise çıkar
 - 🌍 Dünya sekmesi sayısı ve yanlış eleme var mı (Europe/EMEA kararları)
+- 2026-12-22: Jooble çalışıyor (anahtar eklendi, ilk taramada 92 ilan) ama uzaktan olmayan ilanlar geliyordu (metinde 'remote support' vb.) → Jooble/Careerjet için strict_remote: başlık/konumda uzaktan ya da metinde net ifade. Örnekte 92→39. Bazı '... - Turkey' başlıklı muhtemel uzaktan ilanlar da eleniyor (bilinçli tercih: yanlış ilan yerine eksik ilan). Careerjet 403: yayıncı hesabı onay bekliyor olabilir → haftalık kontrol

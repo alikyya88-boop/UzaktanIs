@@ -45,6 +45,16 @@ def looks_remote(t):
     bad = any(k in t for k in ["hybrid", "hibrit", "on-site only", "onsite only", "no remote", "not remote"])
     return r and not bad
 
+# Arama motorları (Jooble, Careerjet) aranan kelimeyi metnin herhangi bir yerinde bulunca ilanı getiriyor
+# ("uzaktan erişim", "remote support"…). Bunlar için daha sıkı kontrol: başlıkta/konumda uzaktan geçmeli ya da metinde net ifade olmalı.
+REMOTE_TITLE = re.compile(r"(?i)\b(remote|uzaktan|evden|home ?office|work from home|wfh|anywhere)\b")
+REMOTE_STRONG = re.compile(r"(?i)(evden çalış|uzaktan çalış|tamamen uzaktan|%100 uzaktan|100% remote|fully remote|remote work|remote position"
+                           r"|remote role|remote job|remote[- ]first|work from home|work remotely|home[- ]based|home office|çalışma modeli: uzaktan)")
+def strict_remote(title, loc, text):
+    t = f"{title} {loc}"
+    if re.search(r"(?i)hybrid|hibrit|on-?site|ofisten|yerinde çalış", t): return False
+    return bool(REMOTE_TITLE.search(t) or REMOTE_STRONG.search(text or "")) and not re.search(r"(?i)\bhybrid\b|hibrit", text or "")
+
 def sal(mn, mx, cur="", per=""):
     try: mn = float(mn or 0); mx = float(mx or 0)
     except Exception: return ""
@@ -309,8 +319,7 @@ def jooble():
                 ts = iso(x.get("updated"))
                 if ts and ts < CUT: continue
                 fresh += 1
-                blob = " ".join(str(x.get(k) or "") for k in ("title", "snippet", "type", "location"))
-                if not looks_remote(blob): continue
+                if not strict_remote(plain(x.get("title")), x.get("location") or "", plain(x.get("snippet"))): continue
                 loc = x.get("location") or "Türkiye"
                 out.append(J("Jooble", jid, " ".join(plain(x.get("title")).split()), x.get("company"), loc, x.get("type"), x.get("salary") or "",
                              x.get("link"), x.get("snippet") or "", ts or NOW, x.get("link", ""), trhint=bool(TR_LOC.search(loc))))
@@ -342,7 +351,7 @@ def careerjet():
                 if ts and ts < CUT: continue
                 fresh += 1
                 desc = x.get("description") or ""
-                if not looks_remote(" ".join([x.get("title") or "", desc, x.get("locations") or ""])): continue
+                if not strict_remote(x.get("title") or "", x.get("locations") or "", desc): continue
                 loc = x.get("locations") or "Türkiye"
                 out.append(J("Careerjet", hashlib.md5(u.encode()).hexdigest()[:16], x.get("title"), x.get("company"), loc, "",
                              x.get("salary") or "", u, desc, ts or NOW, u, trhint=True))
