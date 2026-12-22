@@ -76,3 +76,8 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - 🌍 Dünya sekmesi sayısı ve yanlış eleme var mı (Europe/EMEA kararları)
 - 2026-12-22: Jooble çalışıyor (anahtar eklendi, ilk taramada 92 ilan) ama uzaktan olmayan ilanlar geliyordu (metinde 'remote support' vb.) → Jooble/Careerjet için strict_remote: başlık/konumda uzaktan ya da metinde net ifade. Örnekte 92→39. Bazı '... - Turkey' başlıklı muhtemel uzaktan ilanlar da eleniyor (bilinçli tercih: yanlış ilan yerine eksik ilan). Careerjet 403: yayıncı hesabı onay bekliyor olabilir → haftalık kontrol
 - 2026-12-22: Tekrar kontrolü: aynı anahtar/link/şirket+başlık 0. Bulunan tek gerçek tekrar Türkçe harf farkıydı ('DOĞA İNSAN' vs 'Doğa İnsan', Jooble + yenibiriş) → norm() Türkçe harfleri ve büyük/küçük farkını birleştiriyor, şirket ekleri (Ltd. Şti. vb.) atılıyor. Jobgether'in şirket adını gizlediği kopyalar birleştirilemiyor (bilinen sınır)
+
+### 2026-12-22 — Bakım düzeni değişti
+- Kullanıcı her şeyin claude.ai projesinde olmasını istedi. Zamanlanmış görev (trig_01Rjd38a2WdAnkNBjb5BYe4d) projeye taşınamıyor ve her hafta ayrı oturum açıyordu → KAPATILDI (silinmedi).
+- Yeni düzen: bakım her pazar 11:37 (İstanbul) projedeki bakım sohbetinin içinde hatırlatma (send_later) zinciriyle çalışır. Her bakımın İLK işi bir sonraki pazar için hatırlatmayı kurmak. Talimat: docs/BAKIM_TALIMATI.md
+- Kullanıcıya önerildi: tüm repoyu projeye GitHub ile bağlamak (Sync elle)
