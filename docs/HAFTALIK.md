@@ -65,3 +65,4 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Şirket adı birleştirme: "Cerby, Inc." = "Cerby" (dk için normc)
 - Uygulama v3.5: DB sürüm 4 → telefondaki 🌍 ilanlar yeni kurallarla yeniden kontrol edilir
 - 2026-12-22: Kullanıcının listesi incelendi. Şirket tohum listesine çağrı merkezi (Foundever, Concentrix, Teleperformance, Transcom, TTEC, SupportYourApp, ModSquad, 5CA, TaskUs, Majorel/Webhelp, Konecta, Alorica…) ve yapay zekâ/dil şirketleri (Welocalize, OneForma, Clickworker, CrowdGen, micro1…) eklendi. Workday kullananlar bulunamayabilir → haftalık raporda kontrol et
+- JSearch: arama sırası her gün dönüyor, bir arama en fazla 3 sayfa (Glassdoor araması da sıra alsın; 21.12'de 'via glassdoor' 1 ilan getirdi, o da LinkedIn yayıncılı)

@@ -415,12 +415,13 @@ def _keep_recent(store):
     for k in [k for k, v in store.items() if v.get("ts", 0) / 1000 < CUT]:
         del store[k]
 
-def _smart_pages(fetch_page, queries, budget, seen, add):
+def _smart_pages(fetch_page, queries, budget, seen, add, per_query_max=99):
     """Her arama için sayfa sayfa ilerler; bir sayfadaki ilanların en az %30'u yeniyse devam eder."""
     used, per_q = 0, {}
     for q in queries:
-        token, n_new = None, 0
-        while used < budget:
+        token, n_new, pages = None, 0, 0
+        while used < budget and pages < per_query_max:
+            pages += 1
             items, token = fetch_page(q, token)
             used += 1
             fresh = 0
@@ -489,7 +490,11 @@ def jsearch(state, stats):
         return out, (data.get("cursor") if isinstance(data, dict) else None)
 
     def add(jid, job): store[jid] = job
-    used, per_q = _smart_pages(fetch_page, JS_QUERIES, budget, seen, add)
+    # Arama sırası her gün döner (Glassdoor dahil her arama birkaç günde bir ilk sıraya gelir);
+    # bir arama en fazla 3 sayfa alır, böylece her gün en az 2 farklı arama çalışır.
+    k = datetime.now(timezone.utc).toordinal() % len(JS_QUERIES)
+    order = JS_QUERIES[k:] + JS_QUERIES[:k]
+    used, per_q = _smart_pages(fetch_page, order, budget, seen, add, per_query_max=3)
     js["used"] += used
     js.update({"last_day": today, "first_done": True})
     js.pop("cache", None)
