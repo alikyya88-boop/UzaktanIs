@@ -17,7 +17,9 @@ public class Elig {
             + "|netherlands|belgium|switzerland|austria|poland|romania|czech(?: republic)?|hungary|greece|sweden|norway|denmark"
             + "|finland|india|pakistan|bangladesh|philippines|indonesia|vietnam|malaysia|singapore|japan|korea|china|taiwan"
             + "|australia|new zealand|apac|asia|africa|nigeria|kenya|south africa|egypt|israel|uae|dubai|saudi arabia"
-            + "|european union|eu|eea)";
+            + "|european union|eu|eea"
+            + "|estonia|latvia|lithuania|bulgaria|croatia|serbia|slovenia|slovakia|czechia|bosnia(?: and herzegovina)?|albania|north macedonia|macedonia|montenegro|kosovo|moldova|ukraine|belarus|russia|armenia|azerbaijan|kazakhstan|uzbekistan|cyprus|malta|luxembourg|iceland|liechtenstein|monaco|andorra|united arab emirates|qatar|bahrain|k"
+            + "uwait|oman|jordan|lebanon|morocco|tunisia|algeria|ghana|ethiopia|uganda|rwanda|tanzania|senegal|cameroon|thailand|sri lanka|nepal|cambodia|hong kong|ecuador|bolivia|paraguay|venezuela|guatemala|honduras|el salvador|nicaragua|panama|dominican republic|puerto rico|jamaica|europe|european|nordics?|dach|benelux|baltics?|anz|uki)";
 
     static final Pattern TURKEY_P = Pattern.compile("\\b(turkey|türkiye|turkiye|istanbul|ankara|izmir|turkish)\\b");
     static final Pattern WORLD_P = Pattern.compile("(worldwide|anywhere|global(ly)?\\b|work from anywhere|any country"
@@ -27,6 +29,11 @@ public class Elig {
             + "|colorado|georgia|virginia|ny|ca|tx|fl|wa|nyc|san francisco|los angeles|seattle|boston|chicago|austin"
             + "|toronto|vancouver|london|berlin|paris|madrid|lisbon|amsterdam|dublin|warsaw|bangalore|manila|sydney"
             + "|santiago|são paulo|sao paulo|buenos aires|bogota|bogotá)\\b");
+
+    // Başlıkta Türkiye geçiyorsa Türkiye ilanıdır; başlıkta başka ülke/bölge/eyalet geçiyorsa (ör. "AE - Spain", "(Texas)") o yere bağlıdır
+    static final Pattern TITLE_TR = Pattern.compile("\\b(turkey|türkiye|turkiye|istanbul|ankara|izmir)\\b");
+    static final Pattern TITLE_PLACE = Pattern.compile("(\\s[-–|,/]\\s*|\\(|\\[|,\\s*|\\s(?:in|for)\\s)" + C + "(?![a-z])"
+            + "|(\\s[-–|,/]\\s*|\\(|\\[|,\\s*)" + US_STATE.pattern().substring(2));
 
     static final Pattern DESC_BLOCK = Pattern.compile(
             "((must|should|need to|required to|have to)( currently)? (be )?(reside|resident|located|based|live|living|physically located)"
@@ -43,18 +50,19 @@ public class Elig {
     public static void classify(Job j) {
         String loc = j.location == null ? "" : j.location.toLowerCase(Locale.ROOT);
         String desc = Util.plain(j.descHtml).toLowerCase(Locale.ROOT);
-        int[] r = classify(loc, desc);
+        String title = j.title == null ? "" : j.title.toLowerCase(Locale.ROOT);
+        int[] r = classify(loc, desc, title);
         j.elig = r[0];
-        j.eligNote = r[0] == BLOCKED ? note(loc) : null;
+        j.eligNote = r[0] == BLOCKED ? (r.length > 1 ? "Başlıkta başka ülke/bölge var: " + j.title : note(loc)) : null;
         if (j.trHint && j.elig != BLOCKED) {
             j.elig = TURKEY;
             j.eligNote = null;
         }
     }
 
-    static int[] classify(String loc, String desc) {
-        // 1) Konum alanı
-        if (TURKEY_P.matcher(loc).find()) return new int[]{TURKEY};
+    static int[] classify(String loc, String desc, String title) {
+        // 1) Konum alanı / başlık
+        if (TURKEY_P.matcher(loc).find() || TITLE_TR.matcher(title).find()) return new int[]{TURKEY};
         boolean world = WORLD_P.matcher(loc).find();
         String locNoRemote = loc.replaceAll("(?i)remote|uzaktan|\\(|\\)|-|,|/|only|\\s+", " ").trim();
         boolean locNamesPlace = LOC_BLOCK.matcher(loc).find() || US_STATE.matcher(loc).find();
@@ -62,6 +70,7 @@ public class Elig {
         if (TURKEY_P.matcher(desc).find() && desc.matches("(?s).*(turkey|türkiye|turkiye)[^.]{0,80}(eligible|welcome|open|hire|hiring|candidates|applicants|countries|based).*")) {
             return new int[]{TURKEY};
         }
+        if (TITLE_PLACE.matcher(title).find()) return new int[]{BLOCKED, 1};
         if (DESC_BLOCK.matcher(desc).find()) return new int[]{BLOCKED};
         if (world) return new int[]{OK};
         if (locNamesPlace && !locNoRemote.isEmpty()) return new int[]{BLOCKED};

@@ -32,7 +32,7 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) {
-        super(c, "jobs.db", null, 3);
+        super(c, "jobs.db", null, 4);
     }
 
     /** İlan yayın tarihi sınırı: son 15 gün. */
@@ -70,6 +70,10 @@ public class Db extends SQLiteOpenHelper {
             d.execSQL("ALTER TABLE jobs ADD COLUMN elig INTEGER DEFAULT -1");
             d.execSQL("ALTER TABLE jobs ADD COLUMN elig_note TEXT");
             d.execSQL("ALTER TABLE jobs ADD COLUMN checked INTEGER DEFAULT 0");
+        }
+        if (o < 4) {
+            // v3.5: konum kuralları genişledi (daha çok ülke + başlıktaki ülke/bölge). 🌍 Dünya'daki ilanlar yeniden kontrol edilsin.
+            d.execSQL("UPDATE jobs SET elig=-1 WHERE status=0 AND elig=1");
         }
     }
 
@@ -244,7 +248,7 @@ public class Db extends SQLiteOpenHelper {
     /** Eski sürümden kalan, ön kontrolü yapılmamış ilanlar. */
     public List<Job> pendingElig(int n) {
         List<Job> out = new ArrayList<>();
-        Cursor c = getReadableDatabase().query("jobs", new String[]{"key", "location", "desc_html"},
+        Cursor c = getReadableDatabase().query("jobs", new String[]{"key", "title", "location", "desc_html"},
                 "elig=-1", null, null, null, null, String.valueOf(n));
         try {
             while (c.moveToNext()) out.add(read(c));

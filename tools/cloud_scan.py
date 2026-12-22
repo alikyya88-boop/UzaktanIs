@@ -54,6 +54,9 @@ def sal(mn, mx, cur="", per=""):
     return (s + (" " + cur if cur else "") + (f" ({per})" if per else "")).strip()
 
 def norm(s): return re.sub(r"[^\w]", "", (s or "").lower())
+# Şirket adı: "Cerby, Inc." = "Cerby" (aynı ilan farklı sitelerde farklı yazılabiliyor)
+CO_SUFFIX = re.compile(r"\b(inc|llc|ltd|limited|gmbh|corp|corporation|co|plc|s\.?a|b\.?v|ag|oy|ab|srl|pty|a\.?ş|holdings?)\b\.?")
+def normc(s): return norm(CO_SUFFIX.sub(" ", (s or "").lower())) or norm(s)
 
 def J(src, jid, title, company, loc, jt, salary, url, desc, ts, apply="", trhint=False):
     return {"s": src, "id": str(jid or url), "t": (title or "").strip(), "c": (company or "").strip(),
@@ -668,14 +671,14 @@ def main():
         for j in lst:
             if not j["t"] or not j["u"]: continue
             if INTERN.search(j["t"] + " " + j["jt"]): c["intern"] += 1; continue
-            e = classify(j["l"], j["d"])
+            e = classify(j["l"], j["d"], j["t"])
             if j["tr"] and e != 3: e = 2
             c[{0: "unknown", 1: "ok", 2: "tr", 3: "blocked"}[e]] += 1
             mention = bool(TRWORD.search(j["l"] + " " + (j["d"] or "")))
             # 2 = Türkiye açıkça yazıyor; 1 = ülke şartı yok (🌍 Dünya sekmesi); 0 + Türkiye geçiyor = Gemini'ye aday
             if e in (1, 2) or (e == 0 and mention):
                 if e == 0: c["candidate"] += 1
-                dk = norm(j["c"]) + "|" + norm(j["t"])
+                dk = normc(j["c"]) + "|" + norm(j["t"])
                 if dk in jobs:
                     dups += 1
                     rank = {2: 3, 1: 2, 0: 1}

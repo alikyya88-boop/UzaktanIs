@@ -57,3 +57,10 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - İmza anahtarı devri yapıldı (kullanıcı onayıyla): yeni 4096-bit anahtar (SHA-256 107db828…), sadece GitHub gizli ayarlarında (SIGN_KS_B64 + SIGN_KS_PASS). build.yml apksigner rotate ile eski anahtardan (02b4843d…) yeniye devir belgesi ekliyor; Android 9+ yeni anahtarı kullanıyor. build-29 (v3.3) doğrulandı. Eski anahtar artık telefona güncelleme yükleyemez (cihaz devri kurduktan sonra)
 - Kullanıcı isteğiyle (Himalayas bağımlılığı): (1) 🌍 Dünya sekmesi geri geldi — bulut artık ülke şartı olmayan (e=1) ilanları da gönderiyor (açıklama 6000 karakterle sınırlı), uygulama v3.4'te ayrı sekme; Gemini bunları da çevirip kontrol ediyor. (2) Jooble + Careerjet kaynakları eklendi (JOOBLE_KEY / CAREERJET_KEY gizli ayarları yoksa atlanır). (3) JSearch'e "remote via glassdoor" araması eklendi (günlük 6 istek sınırı aynı)
 - ashby:raycast 3 taramadır 404 (sağlık uyarısı #2 açtı) → sources.json'dan çıkarıldı
+
+### 2026-12-22 — kullanıcı: "bazı ilanlar birden fazla kez görünüyor"
+- Sebep 1: Şirketler aynı işi ülke ülke ayrı ilan açıyor ("AE - Spain / - Netherlands", "(Texas)/(Arizona)"); Jobgether aynı ilanı Estonya/Bulgaristan/BAE… için tekrar yayınlıyor
+- Sebep 2 (filtre açığı): ülke listesi eksikti (Estonya, Bulgaristan, Hong Kong, Tayland, Avrupa…) → bu ülkelere bağlı ~240 ilan yanlışlıkla 🌍 Dünya'ya düşüyordu (Dünya 605 → ~352)
+- Düzeltme: elig.py + Elig.java'da ülke listesi genişletildi; başlıkta başka ülke/bölge/eyalet → elenir; başlıkta Türkiye → 🇹🇷. "Europe/Europe Only" artık ülke şartı sayılıyor; EMEA dünya geneli kalıyor. Python–Java 884 ilanda birebir aynı sonuç (javac ile test)
+- Şirket adı birleştirme: "Cerby, Inc." = "Cerby" (dk için normc)
+- Uygulama v3.5: DB sürüm 4 → telefondaki 🌍 ilanlar yeni kurallarla yeniden kontrol edilir
