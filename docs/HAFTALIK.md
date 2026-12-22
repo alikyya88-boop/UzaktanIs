@@ -70,6 +70,7 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 ### Gelecek hafta kontrol et (kullanıcıya söz verildi)
 - JSearch "remote via glassdoor" gerçekten Glassdoor yayıncılı ilan getirdi mi? Getirmediyse kaldırmayı ve yerine daha verimli bir arama koymayı öner
 - Yeni bulunan şirket sayfaları (Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland) 🇹🇷 ilan getirdi mi? Bulunamayan 22 şirket (çoğu Workday olabilir) → gerekirse Workday desteği öner
-- JOOBLE_KEY / CAREERJET_KEY gizli ayarları taramaya ulaştı mı (log'da *** görünmeli)? Jooble/Careerjet ilan getiriyor mu?
+- JOOBLE_KEY gizli ayarı taramaya ulaştı mı (log'da *** görünmeli)? Jooble ilan getiriyor mu?
+- Careerjet: kullanıcı vazgeçti (yayıncı formu gerçek web sitesi istiyor; GitHub/Netlify sayfası açmak istemedi). Kod duruyor, anahtar yoksa atlanıyor. Tekrar önerme. docs/index.html tanıtım sayfası hazır ama yayında değil
 - ashby:deel 404 sürüyor mu (sağlık uyarısı 3. hatada açılır) → ölü ise çıkar
 - 🌍 Dünya sekmesi sayısı ve yanlış eleme var mı (Europe/EMEA kararları)
