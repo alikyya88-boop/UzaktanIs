@@ -50,10 +50,32 @@ def looks_remote(t):
 REMOTE_TITLE = re.compile(r"(?i)\b(remote|uzaktan|evden|home ?office|work from home|wfh|anywhere)\b")
 REMOTE_STRONG = re.compile(r"(?i)(evden çalış|uzaktan çalış|tamamen uzaktan|%100 uzaktan|100% remote|fully remote|remote work|remote position"
                            r"|remote role|remote job|remote[- ]first|work from home|work remotely|home[- ]based|home office|çalışma modeli: uzaktan)")
+# Uzaktan kelimesi geçse de işin kendisi uzaktan değil:
+# ev işleri (bakıcı, dadı…): "home office çalışmaktayım" diyen ilanı veren kişidir, aranan kişi eve gelecektir
+HOUSEHOLD = re.compile(r"(?i)\b(bakıcı\w*|oyun abla\w*|dadı(sı|lar|lık)?|ev yardımcı\w*|temizlikçi\w*|nanny|babysitter|housekeeper)\b")
+# ilanı veren tek kişi kendinden söz ediyor ("çalışıyoruz" diyen şirketler elenmez)
+OWNER_HOME = re.compile(r"(?i)\b(home ?office|evden|uzaktan)( olarak)? çalış(maktayım|ıyorum|an bir (anne|baba)yım)\b")
+# açıkça "uzaktan değildir" diyenler ("uzaktan çalışma deneyimi şart değil" elenmez)
+NOT_REMOTE = re.compile(r"(?i)\b(uzaktan|evden|remote|home ?office)( çalışma)?( bir)?( iş| ilan| pozisyon)?( imk[aâ]nı)? ?(değil|yoktur|mümkün değil|uygun değil|mevcut değil)"
+                        r"|\bnot (a )?(fully )?remote\b(?!-)|\bno remote (work|option|position)s?\b(?! experience)|\bremote work(ing)? is not\b")
+# haftanın belli günleri ofis
+OFFICE_DAYS = re.compile(r"(?i)\boffice\b[^.]{0,40}\b(\d|one|two|three|four) days?( per| a| each)? week|\b(\d|one|two|three|four) days?( per| a| each)? week[^.]{0,20}\b(in|at|from) (the|our) (\w+ )?office\b"
+                         r"|haftada \d gün (ofis|uzaktan|evden|home ?office)|haftanın \d günü (ofis|uzaktan|evden|home ?office)")
+# yan hak ya da seçenek olarak geçen ifadeler; tek başına uzaktan iş olduğunu göstermez
+PERK = re.compile(r"(?i)(home office|remote work(ing)?|work from home) (allowance|stipend|budget|support|setup|equipment|opportunit(y|ies)|desteği|yardımı)"
+                  r"|\bat [\w ]{1,30} or (from )?home office|möglichkeit zum mobilen arbeiten[^.]{0,30}home office")
+def flat(s): return " ".join((s or "").split())
+def not_remote(title, text):
+    if HOUSEHOLD.search(title or "") and not re.search(r"(?i)\b(remote|uzaktan)\b", title): return True
+    return any(p.search(flat(text)) for p in (OWNER_HOME, NOT_REMOTE))
 def strict_remote(title, loc, text):
     t = f"{title} {loc}"
-    if re.search(r"(?i)hybrid|hibrit|on-?site|ofisten|yerinde çalış", t): return False
-    return bool(REMOTE_TITLE.search(t) or REMOTE_STRONG.search(text or "")) and not re.search(r"(?i)\bhybrid\b|hibrit", text or "")
+    # Jooble aranan kelimeyi <b> içine alıyor, "remote  position" gibi çift boşluk kalıyor; birleştirilmezse gerçek uzaktan ilan kaçıyor
+    text = flat(text)
+    if re.search(r"(?i)hybrid|hibrit|on-?site|ofisten|yerinde çalış", t) or not_remote(title, text): return False
+    if re.search(r"(?i)\bhybrid\b|hibrit", text): return False
+    if REMOTE_TITLE.search(t): return True
+    return bool(REMOTE_STRONG.search(PERK.sub(" ", text))) and not OFFICE_DAYS.search(text)
 
 def sal(mn, mx, cur="", per=""):
     try: mn = float(mn or 0); mx = float(mx or 0)
@@ -493,7 +515,7 @@ def jsearch(state, stats):
             ts = ep(x.get("job_posted_at_timestamp")) or iso(x.get("job_posted_at_datetime_utc")) or NOW
             desc_txt = x.get("job_description") or ""
             blob = f"{x.get('job_title','')} {x.get('work_arrangement','')} {desc_txt}"
-            ok = ts >= CUT and (x.get("job_is_remote") or looks_remote(blob)) and not re.search(r"(?i)hybrid|hibrit", blob)
+            ok = ts >= CUT and (x.get("job_is_remote") or looks_remote(blob)) and not re.search(r"(?i)hybrid|hibrit", blob) and not not_remote(x.get("job_title"), desc_txt)
             job = None
             if ok:
                 pub = x.get("job_publisher") or "JSearch"
