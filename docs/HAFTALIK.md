@@ -64,3 +64,4 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Düzeltme: elig.py + Elig.java'da ülke listesi genişletildi; başlıkta başka ülke/bölge/eyalet → elenir; başlıkta Türkiye → 🇹🇷. "Europe/Europe Only" artık ülke şartı sayılıyor; EMEA dünya geneli kalıyor. Python–Java 884 ilanda birebir aynı sonuç (javac ile test)
 - Şirket adı birleştirme: "Cerby, Inc." = "Cerby" (dk için normc)
 - Uygulama v3.5: DB sürüm 4 → telefondaki 🌍 ilanlar yeni kurallarla yeniden kontrol edilir
+- 2026-12-22: Kullanıcının listesi incelendi. Şirket tohum listesine çağrı merkezi (Foundever, Concentrix, Teleperformance, Transcom, TTEC, SupportYourApp, ModSquad, 5CA, TaskUs, Majorel/Webhelp, Konecta, Alorica…) ve yapay zekâ/dil şirketleri (Welocalize, OneForma, Clickworker, CrowdGen, micro1…) eklendi. Workday kullananlar bulunamayabilir → haftalık raporda kontrol et
