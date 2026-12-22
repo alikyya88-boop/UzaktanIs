@@ -79,11 +79,11 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 
 ### 2026-12-22 — Bakım düzeni değişti
 - Kullanıcı her şeyin claude.ai projesinde olmasını istedi. Zamanlanmış görev (trig_01Rjd38a2WdAnkNBjb5BYe4d) projeye taşınamıyor ve her hafta ayrı oturum açıyordu → KAPATILDI (silinmedi).
-- Yeni düzen: bakım her pazar 11:37 (İstanbul) projedeki bakım sohbetinin içinde hatırlatma (send_later) zinciriyle çalışır. Her bakımın İLK işi bir sonraki pazar için hatırlatmayı kurmak. Talimat: docs/BAKIM_TALIMATI.md
+- (GEÇERSİZ, 22.12 aynı gün değişti) send_later zinciri iptal edildi. GÜNCEL DÜZEN: kullanıcı projedeki bir sohbetten "Uzaktan İş haftalık bakım" zamanlanmış görevini kurdu (her pazar 11:37 İstanbul, kendiliğinden tekrarlar). Yeni hatırlatma/görev KURMA. Talimat: docs/BAKIM_TALIMATI.md
 - Kullanıcıya önerildi: tüm repoyu projeye GitHub ile bağlamak (Sync elle)
 
 ## AÇIK İŞLER LİSTESİ (22.12.2026 itibarıyla — bakım sohbeti kapatıldı, her şey buraya devredildi)
-Bakım: Eski zamanlanmış görev KAPALI; 22.12 bakım sohbetine bağlı hatırlatma İPTAL edildi. Haftalık bakımı kullanıcı claude.ai projesindeki bir sohbetten docs/BAKIM_TALIMATI.md ile yeniden kuracak. Kurulmadıysa bakım çalışmıyor demektir.
+Bakım: Eski zamanlanmış görev KAPALI; send_later hatırlatması İPTAL. Kullanıcı 22.12'de projeden yeni görevi kurdu (her pazar 11:37, docs/BAKIM_TALIMATI.md). İlk çalışma 27.12.2026.
 
 Kontrol edilecekler:
 1. Careerjet 403 hatası sürüyor mu? Sürüyorsa kullanıcıyla Careerjet yayıncı hesabındaki "API'ye erişim" sayfasına bak (onay durumu, anahtar doğru mu).
