@@ -63,10 +63,19 @@ def sal(mn, mx, cur="", per=""):
     if mx > 0 and mx != mn: s += ("–" if s else "") + f"{int(mx):,}"
     return (s + (" " + cur if cur else "") + (f" ({per})" if per else "")).strip()
 
-def norm(s): return re.sub(r"[^\w]", "", (s or "").lower())
+import unicodedata
+_TRMAP = str.maketrans("çğıöşüÇĞİIÖŞÜâîû", "cgiosucgiiosuaiu")
+def norm(s):
+    # Türkçe harf/büyük-küçük farkı tekrar oluşturmasın: "DOĞA İNSAN" = "Doğa İnsan" = "doga insan"
+    s = (s or "").translate(_TRMAP)
+    s = "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
+    return re.sub(r"[^\w]", "", s.lower())
 # Şirket adı: "Cerby, Inc." = "Cerby" (aynı ilan farklı sitelerde farklı yazılabiliyor)
-CO_SUFFIX = re.compile(r"\b(inc|llc|ltd|limited|gmbh|corp|corporation|co|plc|s\.?a|b\.?v|ag|oy|ab|srl|pty|a\.?ş|holdings?)\b\.?")
-def normc(s): return norm(CO_SUFFIX.sub(" ", (s or "").lower())) or norm(s)
+CO_SUFFIX = re.compile(r"\b(inc|llc|ltd|limited|gmbh|corp|corporation|co|plc|s\.?a|b\.?v|ag|oy|ab|srl|pty|a\.?ş|holdings?"
+                       r"|şti|sti|tic|san|ve)\b\.?")
+def normc(s):
+    s = (s or "").translate(_TRMAP).lower()
+    return norm(CO_SUFFIX.sub(" ", s))[:40] or norm(s)
 
 def J(src, jid, title, company, loc, jt, salary, url, desc, ts, apply="", trhint=False):
     return {"s": src, "id": str(jid or url), "t": (title or "").strip(), "c": (company or "").strip(),
