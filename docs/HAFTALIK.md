@@ -84,6 +84,12 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 
 - Yayın sonrası tarama (23:12 UTC): bakıcı ilanı gitti; Jooble 42 ilan. Boşluk düzeltmesi 14 yeni ilan getirdi, 5'i tam uzaktan değildi (Uber, Hasbro, 2 Carrier, Vodafone) → ofis günü/oranı, "uzaktan çalışma kiti" ve "flexibility/opportunity to work remotely" kalıpları da eklendi
 
+### 2026-12-23 — kullanıcı: "iş ilanı metinleri eksik gibi"
+- Sebep: cloud_scan.py metinleri kesiyordu (🌍 6000, 🇹🇷 12000 karakter); 336 Dünya ilanının 208'i kesikti → sınır kaldırıldı (60000 sadece güvenlik için)
+- Aynı ilanın kısa (Jooble) ve tam metinli kopyası varsa artık tam metinli olan gösteriliyor
+- Jooble servisi sadece ~280 karakterlik parça veriyor, sayfasını otomatik okumak kullanım şartlarına aykırı → bilinen sınır
+- Telefonda kayıtlı eski ilanların metni yenilenmez (kullanıcı uygulama güncellemesi istemedi)
+
 ### 2026-12-22 — Bakım düzeni değişti
 - Kullanıcı her şeyin claude.ai projesinde olmasını istedi. Zamanlanmış görev (trig_01Rjd38a2WdAnkNBjb5BYe4d) projeye taşınamıyor ve her hafta ayrı oturum açıyordu → KAPATILDI (silinmedi).
 - (GEÇERSİZ, 22.12 aynı gün değişti) send_later zinciri iptal edildi. GÜNCEL DÜZEN: kullanıcı projedeki bir sohbetten "Uzaktan İş haftalık bakım" zamanlanmış görevini kurdu (her pazar 11:37 İstanbul, kendiliğinden tekrarlar). Yeni hatırlatma/görev KURMA. Talimat: docs/BAKIM_TALIMATI.md
