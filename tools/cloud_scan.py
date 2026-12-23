@@ -677,6 +677,23 @@ def health(state, stats, jobs):
         open(ALERT_FILE, "w").write("\n".join(body) + "\n")
     return alerts
 
+# ---------------- ilan metni ----------------
+# Metinler kesilmeden gönderilir; bu sınır sadece bozuk/aşırı büyük veriye karşı (normal ilan 5–15 bin karakter)
+MAX_DESC = 60000
+
+def entry(j, e, dk):
+    return {"k": (j["id"] if j["id"].startswith(("jsearch:", "serp:")) else f"{j['s']}:{j['id']}"), "dk": dk, "s": j["s"],
+            "t": j["t"], "c": j["c"], "l": j["l"], "jt": j["jt"], "sal": j["sal"], "u": j["u"], "au": j["au"],
+            "d": (j["d"] or "")[:MAX_DESC], "ts": j["ts"], "e": e}
+
+def merge(old, new):
+    """Aynı ilanın iki kopyası: Türkiye bilgisi güçlü olan kazanır; eldeki metin kısa parçaysa (Jooble) tam metinli kopya geçer."""
+    rank = {2: 3, 1: 2, 0: 1}
+    e = max(old["e"], new["e"], key=rank.get)
+    a, b = len(flat(plain(old["d"]))), len(flat(plain(new["d"])))
+    best = new if a < 600 and b > 2 * a else old
+    return {**best, "e": e}
+
 # ---------------- çalıştır ----------------
 def main():
     cfg = json.load(open("sources.json"))
@@ -728,13 +745,9 @@ def main():
                 dk = normc(j["c"]) + "|" + norm(j["t"])
                 if dk in jobs:
                     dups += 1
-                    rank = {2: 3, 1: 2, 0: 1}
-                    if rank[e] > rank[jobs[dk]["e"]]: jobs[dk].update(e=e)
+                    jobs[dk] = merge(jobs[dk], entry(j, e, dk))
                     continue
-                d = j["d"] or ""
-                jobs[dk] = {"k": (j["id"] if j["id"].startswith(("jsearch:", "serp:")) else f"{j['s']}:{j['id']}"), "dk": dk, "s": j["s"],
-                            "t": j["t"], "c": j["c"], "l": j["l"], "jt": j["jt"], "sal": j["sal"], "u": j["u"], "au": j["au"],
-                            "d": d[:12000] if e == 2 else d[:6000], "ts": j["ts"], "e": e}
+                jobs[dk] = entry(j, e, dk)
         st.update(c)
 
     # Keşif: Türkiye ilanı veren şirketlerin kendi kariyer sayfaları (bir sonraki taramada taranır)
