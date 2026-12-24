@@ -45,7 +45,7 @@ def looks_remote(t):
     bad = any(k in t for k in ["hybrid", "hibrit", "on-site only", "onsite only", "no remote", "not remote"])
     return r and not bad
 
-# Arama motorları (Jooble, Careerjet) aranan kelimeyi metnin herhangi bir yerinde bulunca ilanı getiriyor
+# Arama motorları (Jooble) aranan kelimeyi metnin herhangi bir yerinde bulunca ilanı getiriyor
 # ("uzaktan erişim", "remote support"…). Bunlar için daha sıkı kontrol: başlıkta/konumda uzaktan geçmeli ya da metinde net ifade olmalı.
 REMOTE_TITLE = re.compile(r"(?i)\b(remote|uzaktan|evden|home ?office|work from home|wfh|anywhere)\b")
 REMOTE_STRONG = re.compile(r"(?i)(evden çalış|uzaktan çalış|tamamen uzaktan|%100 uzaktan|100% remote|fully remote|remote work|remote position"
@@ -168,10 +168,16 @@ def himalayas():
         if not cur or old < CUT: break
     return out
 def himalayas_tr():
-    """Himalayas arama API'si: doğrudan Türkiye'ye açık ilanlar (dünya geneli hariç)."""
+    """Doğrudan Türkiye'ye açık ilanlar (dünya geneli hariç)."""
+    return himalayas_search("country=TR&exclude_worldwide=true", "Türkiye", True)
+def himalayas_world():
+    """Dünya geneli ilanlar: genel liste 3000 ilanda kesildiği için 15 günün tamamını göremiyor."""
+    return himalayas_search("worldwide=true", "Worldwide", False)
+def himalayas_search(params, default_loc, trhint):
+    """Himalayas arama API'si (himalayas.app/api): son 15 günün ilanları."""
     out, seen, old_pages = [], set(), 0
     for page in range(1, 151):
-        u = f"https://himalayas.app/jobs/api/search?country=TR&exclude_worldwide=true&sort=recent&page={page}"
+        u = f"https://himalayas.app/jobs/api/search?{params}&sort=recent&page={page}"
         o = None
         for att in range(5):
             try: o = json.loads(get(u)); break
@@ -190,10 +196,10 @@ def himalayas_tr():
             ts = ep(x.get("pubDate"))
             if ts < CUT: continue
             fresh += 1
-            loc = ", ".join(x.get("locationRestrictions") or []) or "Türkiye"
+            loc = ", ".join(x.get("locationRestrictions") or []) or default_loc
             out.append(J("himalayas", g, x.get("title"), x.get("companyName"), loc, x.get("employmentType"),
                          sal(x.get("minSalary"), x.get("maxSalary"), x.get("currency"), x.get("salaryPeriod")), g, x.get("description"), ts,
-                         x.get("applicationLink", ""), trhint=True))
+                         x.get("applicationLink", ""), trhint=trhint))
         old_pages = old_pages + 1 if fresh == 0 else 0
         if old_pages >= 3: break
     return out
@@ -339,8 +345,9 @@ def recruitee(s):
                      x.get("careers_url"), (x.get("description") or "") + (x.get("requirements") or ""), ts, x.get("careers_apply_url", ""), trhint=tr))
     return out
 
-# ---------------- Jooble ve Careerjet (resmî, ücretsiz ilan servisleri; Türkiye dahil) ----------------
-# Anahtarlar GitHub gizli ayarlarında: JOOBLE_KEY, CAREERJET_KEY. Yoksa bu kaynaklar atlanır.
+# ---------------- Jooble (resmî, ücretsiz ilan servisi; Türkiye dahil) ----------------
+# Anahtar GitHub gizli ayarlarında: JOOBLE_KEY. Yoksa bu kaynak atlanır.
+# Careerjet 24.12.2026'da kaldırıldı: sadece kayıtlı IP adreslerini kabul ediyor, GitHub'ın adresi her taramada değişiyor.
 TR_LOC = re.compile(r"(?i)türkiye|turkey|turkiye|istanbul|i̇stanbul|ankara|izmir|i̇zmir|bursa|antalya|kocaeli|adana|konya|eskişehir|gaziantep|mersin|kayseri")
 
 def jooble():
@@ -373,41 +380,6 @@ def jooble():
                 out.append(J("Jooble", jid, " ".join(plain(x.get("title")).split()), x.get("company"), loc, x.get("type"), x.get("salary") or "",
                              x.get("link"), x.get("snippet") or "", ts or NOW, x.get("link", ""), trhint=bool(TR_LOC.search(loc))))
             if len(a) < 50 or fresh == 0: break
-    return out
-
-def careerjet():
-    key = os.environ.get("CAREERJET_KEY", "").strip()
-    if not key: raise RuntimeError("SKIP: CAREERJET_KEY gizli ayarı yok")
-    try: ip = get("https://api.ipify.org", timeout=15).strip()
-    except Exception: ip = "1.1.1.1"
-    auth = "Basic " + __import__("base64").b64encode((key + ":").encode()).decode()
-    out, seen = [], set()
-    for kw in ["uzaktan", "remote", "evden çalışma"]:
-        for page in range(1, 4):
-            q = urllib.parse.urlencode({"locale_code": "tr_TR", "keywords": kw, "sort": "date", "page": page, "page_size": 100,
-                                        "fragment_size": 400, "user_ip": ip, "user_agent": UA})
-            try: o = json.loads(get("https://search.api.careerjet.net/v4/query?" + q, {"Authorization": auth}))
-            except urllib.error.HTTPError as e:
-                # Sebep cevabın içinde yazıyor (hesap onayı, eksik bilgi, izinsiz adres…); rapora o da girsin
-                raise RuntimeError(f"HTTP {e.code}: " + " ".join(plain(e.read().decode("utf-8", "replace")).split())[:100])
-            if o.get("type") not in (None, "JOBS"): raise RuntimeError(f"Careerjet: {o.get('type')} {str(o.get('message'))[:80]}")
-            a = o.get("jobs") or []
-            fresh = 0
-            for x in a:
-                u = x.get("url") or ""
-                if not u or u in seen: continue
-                seen.add(u)
-                d = x.get("date") or ""
-                try: ts = parsedate_to_datetime(d).timestamp()
-                except Exception: ts = iso(d)
-                if ts and ts < CUT: continue
-                fresh += 1
-                desc = x.get("description") or ""
-                if not strict_remote(x.get("title") or "", x.get("locations") or "", desc): continue
-                loc = x.get("locations") or "Türkiye"
-                out.append(J("Careerjet", hashlib.md5(u.encode()).hexdigest()[:16], x.get("title"), x.get("company"), loc, "",
-                             x.get("salary") or "", u, desc, ts or NOW, u, trhint=True))
-            if len(a) < 100 or fresh == 0 or page >= int(o.get("pages") or 1): break
     return out
 
 ATS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby, "workable": workable,
@@ -726,8 +698,8 @@ def main():
     cfg = json.load(open("sources.json"))
     state_path = os.path.join(OUT, "state.json")
     state = json.load(open(state_path)) if os.path.exists(state_path) else {}
-    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Himalayas 🇹🇷": himalayas_tr, "Arbeitnow": arbeitnow,
-             "Working Nomads": wn, "Hacker News": hn, "Jooble": jooble, "Careerjet": careerjet,
+    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Himalayas 🇹🇷": himalayas_tr, "Himalayas 🌍": himalayas_world, "Arbeitnow": arbeitnow,
+             "Working Nomads": wn, "Hacker News": hn, "Jooble": jooble,
              "We Work Remotely": lambda: rss("wwr", "https://weworkremotely.com/remote-jobs.rss", True)}
     for r in cfg["rss"]:
         tasks["RSS: " + r["name"]] = (lambda n=r["name"], u=r["url"], ro=r["remoteOnly"]: rss(n, u, ro))

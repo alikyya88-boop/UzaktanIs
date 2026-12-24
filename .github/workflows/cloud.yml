@@ -35,7 +35,6 @@ jobs:
           JSEARCH_KEY: ${{ secrets.JSEARCH_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           JOOBLE_KEY: ${{ secrets.JOOBLE_KEY }}
-          CAREERJET_KEY: ${{ secrets.CAREERJET_KEY }}
           TEST_ALERT: ${{ inputs.test_uyari && '1' || '' }}
         run: python tools/cloud_scan.py out
       - name: Yayınla (data dalı, tek commit)
