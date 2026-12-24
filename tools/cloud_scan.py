@@ -386,7 +386,10 @@ def careerjet():
         for page in range(1, 4):
             q = urllib.parse.urlencode({"locale_code": "tr_TR", "keywords": kw, "sort": "date", "page": page, "page_size": 100,
                                         "fragment_size": 400, "user_ip": ip, "user_agent": UA})
-            o = json.loads(get("https://search.api.careerjet.net/v4/query?" + q, {"Authorization": auth}))
+            try: o = json.loads(get("https://search.api.careerjet.net/v4/query?" + q, {"Authorization": auth}))
+            except urllib.error.HTTPError as e:
+                # Sebep cevabın içinde yazıyor (hesap onayı, eksik bilgi, izinsiz adres…); rapora o da girsin
+                raise RuntimeError(f"HTTP {e.code}: " + " ".join(plain(e.read().decode("utf-8", "replace")).split())[:100])
             if o.get("type") not in (None, "JOBS"): raise RuntimeError(f"Careerjet: {o.get('type')} {str(o.get('message'))[:80]}")
             a = o.get("jobs") or []
             fresh = 0
