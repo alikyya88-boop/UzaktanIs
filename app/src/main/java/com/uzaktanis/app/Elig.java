@@ -11,7 +11,7 @@ public class Elig {
     public static final int PENDING = -1, UNKNOWN = 0, OK = 1, TURKEY = 2, BLOCKED = 3;
 
     // Türkiye dışı ülke/bölge adları (İngilizce, ilanlarda geçtiği haliyle)
-    static final String C = "(?:the )?(?:u\\.s\\.a?\\.?|usa|us|united states(?: of america)?|america|north america|canada|mexico"
+    static final String C = "(?:the )?(?:u\\.s\\.a?\\.?|usa|us|united states?(?: of america)?|america|north america|canada|mexico"
             + "|latam|latin america|south america|central america|brazil|argentina|chile|colombia|peru|uruguay|costa rica"
             + "|uk|u\\.k\\.|united kingdom|great britain|britain|england|scotland|ireland|germany|france|spain|portugal|italy"
             + "|netherlands|belgium|switzerland|austria|poland|romania|czech(?: republic)?|hungary|greece|sweden|norway|denmark"
@@ -19,16 +19,24 @@ public class Elig {
             + "|australia|new zealand|apac|asia|africa|nigeria|kenya|south africa|egypt|israel|uae|dubai|saudi arabia"
             + "|european union|eu|eea"
             + "|estonia|latvia|lithuania|bulgaria|croatia|serbia|slovenia|slovakia|czechia|bosnia(?: and herzegovina)?|albania|north macedonia|macedonia|montenegro|kosovo|moldova|ukraine|belarus|russia|armenia|azerbaijan|kazakhstan|uzbekistan|cyprus|malta|luxembourg|iceland|liechtenstein|monaco|andorra|united arab emirates|qatar|bahrain|k"
-            + "uwait|oman|jordan|lebanon|morocco|tunisia|algeria|ghana|ethiopia|uganda|rwanda|tanzania|senegal|cameroon|thailand|sri lanka|nepal|cambodia|hong kong|ecuador|bolivia|paraguay|venezuela|guatemala|honduras|el salvador|nicaragua|panama|dominican republic|puerto rico|jamaica|europe|european|nordics?|dach|benelux|baltics?|anz|uki)";
+            + "uwait|oman|jordan|lebanon|morocco|tunisia|algeria|ghana|ethiopia|uganda|rwanda|tanzania|senegal|cameroon|thailand|sri lanka|nepal|cambodia|hong kong|ecuador|bolivia|paraguay|venezuela|guatemala|honduras|el salvador|nicaragua|panama|dominican republic|puerto rico|jamaica|europe|european|nordics?|dach|benelux|baltics?|anz|uki"
+            + "|americas|amer|oceania|ksa|scandinavia|caribbean|quebec|afghanistan|angola|bahamas|barbados|belize|benin|bhutan|botswana|burkina faso|burundi|congo|cuba|eritrea|fiji|gabon|gambia|guyana|haiti|iraq|ivory coast|kyrgyzstan|laos|lesotho|liberia|libya|madagascar|malawi|maldives|mali|mauritania|mauritius|mongolia|mozambique|myanmar|namibia|niger|papua new guinea|sierra leone|somalia|sudan|suriname|tajikistan|togo|trinidad|turkmenistan|yemen|zambia|zimbabwe)";
 
     static final Pattern TURKEY_P = Pattern.compile("\\b(turkey|türkiye|turkiye|istanbul|ankara|izmir|turkish)\\b");
     static final Pattern WORLD_P = Pattern.compile("(worldwide|anywhere|global(ly)?\\b|work from anywhere|any country"
             + "|no location restriction|location[- ]independent|all countries|international|\\bemea\\b)");
     static final Pattern LOC_BLOCK = Pattern.compile("\\b" + C + "(?![a-z])");
+    // "Anywhere in India" dünya geneli değildir ("Anywhere in the World" öyledir)
+    static final Pattern ANY_IN = Pattern.compile("\\banywhere (in|within) " + C + "(?![a-z])");
+    // Konum alanından bu kelimeler çıkınca geriye bir şey kalıyorsa tanımadığımız bir yer adıdır ("Zug", "CRI"):
+    // metindeki "global/international" sözü onu dünya geneli yapmaz. Saat dilimi yazanlar ("CET +/- 3 hours") yer adı sayılmaz.
+    static final Pattern LOC_FILL = Pattern.compile("(?<!\\p{L})(remote|uzaktan|evden|çalış\\p{L}*|home|office|homeoffice|based|work(ing)?|from|jobs?|only|fully|flexible|distributed|virtual|various|multiple|locations?|any|or|and|the|werken op afstand|télétravail|teletrabajo)(?!\\p{L})|[^\\p{L}]+");
+    static final Pattern LOC_TZ = Pattern.compile("\\b(time ?zones?|cet|cest|gmt|utc|eet|hours)\\b");
     static final Pattern US_STATE = Pattern.compile("\\b(california|new york|texas|florida|washington|illinois|massachusetts"
             + "|colorado|georgia|virginia|ny|ca|tx|fl|wa|nyc|san francisco|los angeles|seattle|boston|chicago|austin"
             + "|toronto|vancouver|london|berlin|paris|madrid|lisbon|amsterdam|dublin|warsaw|bangalore|manila|sydney"
-            + "|santiago|são paulo|sao paulo|buenos aires|bogota|bogotá)\\b");
+            + "|santiago|são paulo|sao paulo|buenos aires|bogota|bogotá"
+            + "|alabama|alaska|arizona|arkansas|connecticut|delaware|district of columbia|hawaii|idaho|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|utah|vermont|west virginia|wisconsin|wyoming|ontario|alberta|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|montreal|montréal|ottawa|calgary|edmonton|atlanta|denver|dallas|houston|phoenix|philadelphia|minneapolis|detroit|san diego|sf bay area|bay area|hamburg|munich|münchen|frankfurt|cologne|köln|vienna|innsbruck|zurich|zürich|geneva|barcelona|milan|rome|brussels|stockholm|copenhagen|oslo|helsinki|prague|budapest|bucharest|sofia|athens|krakow|bengaluru|mumbai|delhi|hyderabad|pune|chennai|melbourne|brisbane|tokyo|beijing|shanghai|shenzhen|bangkok|jakarta|kuala lumpur|abu dhabi|riyadh|doha|cairo|lagos|nairobi|cape town|johannesburg|tel aviv)\\b");
 
     // Başlıkta Türkiye geçiyorsa Türkiye ilanıdır; başlıkta başka ülke/bölge/eyalet geçiyorsa (ör. "AE - Spain", "(Texas)") o yere bağlıdır
     static final Pattern TITLE_TR = Pattern.compile("\\b(turkey|türkiye|turkiye|istanbul|ankara|izmir)\\b");
@@ -48,9 +56,9 @@ public class Elig {
 
     /** Job'un elig ve eligNote alanlarını doldurur. */
     public static void classify(Job j) {
-        String loc = j.location == null ? "" : j.location.toLowerCase(Locale.ROOT);
-        String desc = Util.plain(j.descHtml).toLowerCase(Locale.ROOT);
-        String title = j.title == null ? "" : j.title.toLowerCase(Locale.ROOT);
+        String loc = low(j.location);
+        String desc = low(Util.plain(j.descHtml));
+        String title = low(j.title);
         int[] r = classify(loc, desc, title);
         j.elig = r[0];
         j.eligNote = r[0] == BLOCKED ? (r.length > 1 ? "Başlıkta başka ülke/bölge var: " + j.title : note(loc)) : null;
@@ -60,21 +68,29 @@ public class Elig {
         }
     }
 
+    /** Küçük harf; "İzmir" → "i" + ayrı nokta işareti olur, nokta atılmazsa "izmir" ile eşleşmez. */
+    static String low(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT).replace("\u0307", "");
+    }
+
     static int[] classify(String loc, String desc, String title) {
         // 1) Konum alanı / başlık
         if (TURKEY_P.matcher(loc).find() || TITLE_TR.matcher(title).find()) return new int[]{TURKEY};
         boolean world = WORLD_P.matcher(loc).find();
         String locNoRemote = loc.replaceAll("(?i)remote|uzaktan|\\(|\\)|-|,|/|only|\\s+", " ").trim();
-        boolean locNamesPlace = LOC_BLOCK.matcher(loc).find() || US_STATE.matcher(loc).find();
+        String locs = loc.replace('-', ' ');
+        boolean locNamesPlace = LOC_BLOCK.matcher(locs).find() || US_STATE.matcher(locs).find();
+        boolean unknownPlace = !LOC_FILL.matcher(loc).replaceAll("").isEmpty() && !LOC_TZ.matcher(loc).find();
         // 2) Açıklama
         if (TURKEY_P.matcher(desc).find() && desc.matches("(?s).*(turkey|türkiye|turkiye)[^.]{0,80}(eligible|welcome|open|hire|hiring|candidates|applicants|countries|based).*")) {
             return new int[]{TURKEY};
         }
         if (TITLE_PLACE.matcher(title).find()) return new int[]{BLOCKED, 1};
         if (DESC_BLOCK.matcher(desc).find()) return new int[]{BLOCKED};
+        if (ANY_IN.matcher(locs).find()) return new int[]{BLOCKED};
         if (world) return new int[]{OK};
         if (locNamesPlace && !locNoRemote.isEmpty()) return new int[]{BLOCKED};
-        if (WORLD_P.matcher(desc).find()) return new int[]{OK};
+        if (WORLD_P.matcher(desc).find() && !unknownPlace) return new int[]{OK};
         return new int[]{UNKNOWN};
     }
 

@@ -242,6 +242,28 @@ public class DetailActivity extends Activity {
         }
     }
 
+    /** Uzun ilan satır sonlarından bölünüp parça parça çevrilir; metnin sonu çevrilmeden kalmaz. */
+    static String translateAll(Gemini g, String text) throws Exception {
+        final int max = 15000;
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        while (from < text.length()) {
+            int to = Math.min(text.length(), from + max);
+            if (to < text.length()) {
+                int nl = text.lastIndexOf('\n', to);
+                if (nl > from) to = nl;
+            }
+            String part = text.substring(from, to).trim();
+            from = to;
+            if (part.isEmpty()) continue;
+            String tr = g.translateJob(part);
+            if (tr == null || tr.trim().isEmpty()) throw new Exception("Gemini boş çeviri döndürdü");
+            if (out.length() > 0) out.append("\n\n");
+            out.append(tr);
+        }
+        return out.toString();
+    }
+
     void translateDesc() {
         final String key = j.key;
         final String text = plain;
@@ -253,9 +275,8 @@ public class DetailActivity extends Activity {
                     runOnUiThread(() -> {
                         if (alive && translated == null) desc.setText("⏳ Gemini ile çevriliyor (birkaç saniye)…\n\n" + text);
                     });
-                    String in = text.length() > 15000 ? text.substring(0, 15000) : text;
                     Gemini g = new Gemini(app);
-                    String trRaw = g.translateJob(in);
+                    String trRaw = translateAll(g, text);
                     if (trRaw == null || trRaw.trim().isEmpty() || !looksTurkish(trRaw)) {
                         throw new Exception("Gemini boş/İngilizce çeviri döndürdü");
                     }

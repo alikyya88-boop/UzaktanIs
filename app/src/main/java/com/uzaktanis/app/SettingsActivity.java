@@ -41,7 +41,7 @@ public class SettingsActivity extends Activity {
         line(st, pr.getBoolean("cloudEverOk", false)
                 ? "🔵 LinkedIn / Indeed ilanları bulutta otomatik aranıyor. Senin bir şey yapmana gerek yok."
                 : "🔵 LinkedIn / Indeed: bulut henüz bağlanmadı.", Ui.MUTED);
-        line(st, "🇹🇷 Filtre: sadece Türkiye'yi açıkça yazan uzaktan ilanlar. Staj ilanları elenir.", Ui.MUTED);
+        line(st, "Filtre: 🇹🇷 Türkiye'yi açıkça yazan, 🌍 ülke şartı olmayan uzaktan ilanlar. Staj ilanları elenir.", Ui.MUTED);
         Button report = Ui.button(this, "📊 Raporu kopyala (Claude'a göndermek için)", Ui.CARD);
         report.setTextSize(14);
         report.setOnClickListener(v -> {
@@ -102,7 +102,19 @@ public class SettingsActivity extends Activity {
         });
         backup.addView(saveJs, Ui.matchWrap(this, 10));
 
+        TextView ver = Ui.text(this, "Uzaktan İş · sürüm " + version(), 13, Ui.MUTED, false);
+        ver.setGravity(android.view.Gravity.CENTER);
+        root.addView(ver, Ui.matchWrap(this, 18));
+
         setContentView(sv);
+    }
+
+    String version() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     LinearLayout card(LinearLayout root, String title) {

@@ -32,7 +32,7 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) {
-        super(c, "jobs.db", null, 4);
+        super(c, "jobs.db", null, 5);
     }
 
     /** İlan yayın tarihi sınırı: son 15 gün. */
@@ -71,8 +71,8 @@ public class Db extends SQLiteOpenHelper {
             d.execSQL("ALTER TABLE jobs ADD COLUMN elig_note TEXT");
             d.execSQL("ALTER TABLE jobs ADD COLUMN checked INTEGER DEFAULT 0");
         }
-        if (o < 4) {
-            // v3.5: konum kuralları genişledi (daha çok ülke + başlıktaki ülke/bölge). 🌍 Dünya'daki ilanlar yeniden kontrol edilsin.
+        if (o < 5) {
+            // v3.5 ve v3.6: konum kuralları genişledi (ülke, eyalet, şehir, tanınmayan yer adı). 🌍 Dünya'daki ilanlar yeniden kontrol edilsin.
             d.execSQL("UPDATE jobs SET elig=-1 WHERE status=0 AND elig=1");
         }
     }

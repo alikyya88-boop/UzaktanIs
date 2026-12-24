@@ -1,7 +1,7 @@
 """Bulut tarayıcı: her gün GitHub'da çalışır.
 Bütün kaynakları + JSearch'ü (LinkedIn/Indeed/Glassdoor…) tarar, uygulamanın kurallarıyla süzer,
 sonucu data dalına jobs.json + REPORT.md + report.json olarak yazar. Telefon sadece jobs.json'u indirir."""
-import json, re, os, sys, time, hashlib, urllib.request, urllib.parse, urllib.error, concurrent.futures as cf
+import json, re, os, sys, time, hashlib, html, urllib.request, urllib.parse, urllib.error, concurrent.futures as cf
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
@@ -66,15 +66,24 @@ OFFICE_DAYS = re.compile(r"(?i)\boffice\b[^.]{0,40}\b(\d|one|two|three|four) day
 PERK = re.compile(r"(?i)(home office|remote work(ing)?|work from home) (allowance|stipend|budget|support|setup|equipment|opportunit(y|ies)|desteği|yardımı)"
                   r"|(opportunity|flexibility|option|possibility) to work remotely|unless approved for [^.]{0,20}remote work|uzaktan çalışma (kiti|desteği|ekipmanı)"
                   r"|\bat [\w ]{1,30} or (from )?home office|möglichkeit zum mobilen arbeiten[^.]{0,30}home office")
+# "uzaktan destek", "uzaktan izleme", "remote support": işin konusu, çalışma şekli değil
+REMOTE_TASK = re.compile(r"(?i)\buzaktan (destek|iletişim\w*|izleme\w*|erişim\w*|bağlantı\w*|müdahale\w*|yardım|kontrol|kumanda)\b"
+                         r"|\bremote (support|monitoring|access|control|assistance|sensing|desktop|diagnostics?|troubleshooting)\b")
+REMOTE_ANY = re.compile(r"(?i)remote|anywhere|uzaktan|evden|home[- ]?(office|based)|work from home|wfh|mobil(es|em)? arbeiten")
 def flat(s): return " ".join((s or "").split())
+def only_remote_task(title, text):
+    """Uzaktan kelimesi yalnızca iş konusu olarak mı geçiyor? (hiç geçmiyorsa False: kaynağın kendi bilgisi geçerli)"""
+    t = flat(f"{title or ''} {text or ''}")
+    return bool(REMOTE_TASK.search(t)) and not REMOTE_ANY.search(REMOTE_TASK.sub(" ", t))
 def not_remote(title, text):
+    if only_remote_task(title, text): return True
     if HOUSEHOLD.search(title or "") and not re.search(r"(?i)\b(remote|uzaktan)\b", title): return True
     return any(p.search(flat(text)) for p in (OWNER_HOME, NOT_REMOTE))
 def strict_remote(title, loc, text):
     t = f"{title} {loc}"
     # Jooble aranan kelimeyi <b> içine alıyor, "remote  position" gibi çift boşluk kalıyor; birleştirilmezse gerçek uzaktan ilan kaçıyor
     text = flat(text)
-    if re.search(r"(?i)hybrid|hibrit|on-?site|ofisten|yerinde çalış", t) or not_remote(title, text): return False
+    if re.search(r"(?i)hybrid|hibri[td]|on-?site|ofisten|yerinde çalış", t) or not_remote(title, text): return False
     if re.search(r"(?i)\bhybrid\b|hibrit", text): return False
     if REMOTE_TITLE.search(t): return True
     return bool(REMOTE_STRONG.search(PERK.sub(" ", text))) and not OFFICE_DAYS.search(text)
@@ -101,9 +110,13 @@ def normc(s):
     s = (s or "").translate(_TRMAP).lower()
     return norm(CO_SUFFIX.sub(" ", s))[:40] or norm(s)
 
+def line(s):
+    # Bazı siteler başlığı "Privacy &amp; Security" diye kaçışlı veriyor; ekranda ve tekrar ayıklamada düzgün olsun
+    return html.unescape(s or "").strip()
+
 def J(src, jid, title, company, loc, jt, salary, url, desc, ts, apply="", trhint=False):
-    return {"s": src, "id": str(jid or url), "t": (title or "").strip(), "c": (company or "").strip(),
-            "l": (loc or "").strip(), "jt": (jt or "").strip(), "sal": salary or "", "u": url or "",
+    return {"s": src, "id": str(jid or url), "t": line(title), "c": line(company),
+            "l": line(loc), "jt": (jt or "").strip(), "sal": salary or "", "u": url or "",
             "au": apply or "", "d": desc or "", "ts": int(ts * 1000), "tr": trhint}
 
 # ---------------- kaynaklar ----------------
@@ -235,6 +248,9 @@ def rss(name, url, remote_only):
         if ts < CUT: continue
         title = f.get("title", ""); comp = f.get("company", "")
         if not comp and ": " in title[:60]: comp, title = title.split(": ", 1)
+        elif not comp and " at " in title:
+            # "API Engineer at Supabase": şirket ayrılmazsa aynı ilanın diğer sitedeki kopyasıyla eşleşmez (Sources.java ile aynı)
+            title, comp = title.rsplit(" at ", 1)
         loc = f.get("region") or f.get("location") or f.get("country") or ""
         desc = f.get("encoded") or f.get("description") or f.get("content") or f.get("summary") or ""
         if not remote_only and not looks_remote(" ".join([title, loc, f.get("category", "")])) and not any(
@@ -477,11 +493,16 @@ def _smart_pages(fetch_page, queries, budget, seen, add, per_query_max=99):
         if used >= budget: break
     return used, per_q
 
+def js_remote(title, text):
+    return not re.search(r"(?i)hybrid|hibri[td]", f"{title or ''} {text or ''}") and not not_remote(title, text)
+
 def jsearch(state, stats):
     key = os.environ.get("JSEARCH_KEY", "").strip()
     js = state.setdefault("jsearch", {})
     store = js.setdefault("jobs", {})
     _keep_recent(store)
+    # Kurallar sonradan sıkılaşınca saklanan eski ilanlar da yeni kurala uysun
+    for k in [k for k, v in store.items() if not js_remote(v["t"], plain(v["d"]))]: del store[k]
     seen = js.setdefault("seen", {})
     for k in [k for k, t in seen.items() if t < NOW - 40 * 86400]: del seen[k]
     if not key:
@@ -517,7 +538,7 @@ def jsearch(state, stats):
             ts = ep(x.get("job_posted_at_timestamp")) or iso(x.get("job_posted_at_datetime_utc")) or NOW
             desc_txt = x.get("job_description") or ""
             blob = f"{x.get('job_title','')} {x.get('work_arrangement','')} {desc_txt}"
-            ok = ts >= CUT and (x.get("job_is_remote") or looks_remote(blob)) and not re.search(r"(?i)hybrid|hibrit", blob) and not not_remote(x.get("job_title"), desc_txt)
+            ok = ts >= CUT and (x.get("job_is_remote") or looks_remote(blob)) and js_remote(f"{x.get('job_title') or ''} {x.get('work_arrangement') or ''}", desc_txt)
             job = None
             if ok:
                 pub = x.get("job_publisher") or "JSearch"
@@ -604,7 +625,7 @@ def serpapi(state, stats):
             ts = _ago(ext.get("posted_at")) or NOW
             desc_txt = x.get("description") or ""
             blob = f"{x.get('title','')} {desc_txt}"
-            ok = ts >= CUT and (ext.get("work_from_home") or looks_remote(blob)) and not re.search(r"(?i)hybrid|hibrit", blob)
+            ok = ts >= CUT and (ext.get("work_from_home") or looks_remote(blob)) and not re.search(r"(?i)hybrid|hibri[td]", blob)
             job = None
             if ok:
                 via = re.sub(r"(?i)^via\s+|\s+aracılığıyla$", "", x.get("via") or "Google Jobs").strip()
@@ -687,12 +708,15 @@ def entry(j, e, dk):
             "d": (j["d"] or "")[:MAX_DESC], "ts": j["ts"], "e": e}
 
 def merge(old, new):
-    """Aynı ilanın iki kopyası: Türkiye bilgisi güçlü olan kazanır; eldeki metin kısa parçaysa (Jooble) tam metinli kopya geçer."""
+    """Aynı ilanın iki kopyası: Türkiye bilgisi güçlü olan kazanır (konumu ve linkiyle);
+    kazananın metni kısa parçaysa (Jooble) diğerinin tam metni alınır."""
     rank = {2: 3, 1: 2, 0: 1}
-    e = max(old["e"], new["e"], key=rank.get)
     a, b = len(flat(plain(old["d"]))), len(flat(plain(new["d"])))
-    best = new if a < 600 and b > 2 * a else old
-    return {**best, "e": e}
+    if rank[new["e"]] > rank[old["e"]]:
+        return {**new, "d": old["d"]} if b < 600 and a > 2 * b else new
+    if a < 600 and b > 2 * a:
+        return new if new["e"] == old["e"] else {**old, "d": new["d"]}
+    return old
 
 # ---------------- çalıştır ----------------
 def main():
