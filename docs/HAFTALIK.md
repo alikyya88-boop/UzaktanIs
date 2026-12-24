@@ -113,24 +113,30 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Uygulama **v3.6 (build-32)**, imza yeni anahtarla doğrulandı: Ayarlar'da sürüm numarası (söz verilen iş), 15.000 karakterden uzun ilanların sonu da çevriliyor, telefondaki 🌍 ilanlar yeni kuralla yeniden kontrol ediliyor. Telefonda denenmedi (yalnızca derleme ve imza doğrulandı)
 
 ### Açık işlerin cevapları
-- **Careerjet:** 403'ün sebebi belli: "Unauthorized access from IP …". Servis kayıtlı olmayan internet adreslerini reddediyor; GitHub'ın adresi her taramada değişiyor. Onay beklemek çözmez. Kullanıcıya kapatma önerildi; uyarı #4 cevap gelene kadar açık
+- **Careerjet:** 403'ün sebebi belli: "Unauthorized access from IP …". Servis kayıtlı olmayan internet adreslerini reddediyor; GitHub'ın adresi her taramada değişiyor. Onay beklemek çözmez. Kullanıcı onayıyla kapatıldı
 - **Glassdoor araması:** 23.12'de 16 yeni ilan getirdi ama hiçbiri Glassdoor yayıncılı değil (LinkedIn 36, eleman.net 1; o günün tüm aramaları). Arama işe yarıyor, Glassdoor kaynağı gelmiyor → kalsın
 - **Yeni şirket sayfaları:** Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland 🇹🇷 ilan getirmedi. Keşiften 🇹🇷 getirenler: EverAI 2, Dataroid 1
 - **Jooble:** 35 ilan, 23.12 sıkılaştırmasından sonra listede açık bir yanlış görülmedi (metinler kısa parça, kesin değil)
 
-### Sunulan fikirler (cevap bekleniyor)
+### Sunulan fikirler (24.12 kullanıcı ikisini de ve Careerjet'in kapatılmasını onayladı → YAPILDI)
 1. **Himalayas'ın dünya geneli araması:** genel liste 3000 ilanda kesiliyor, 🌍 için sadece son ~1,2 günü görüyoruz. API'nin `worldwide=true` filtresiyle 15 günün tamamı taranabilir. Kolay (himalayas_tr benzeri), ücretsiz
 2. **Türkiye'den işe alan ~35 yabancı şirketi keşif listesine ekle:** github.com/dpdev69/turkiye-remote-sirketler (veri CC BY 4.0, atıf: Göçmeden). Bizde olmayanlar: Metabase, DuckDuckGo, n8n, ClickHouse, Paddle, Sticker Mule, Time Doctor, Udacity… Kolay
 
+### Onay sonrası yapılanlar (aynı gün, tarama 09:44 UTC: 🇹🇷 312 · 🌍 607)
+- Himalayas 🌍 araması eklendi: 15 günün tamamı, 397 ilan. Üç Himalayas taraması artık tek sıradan geçiyor (saniyede 1 istek); önceki denemelerde sayı 185 ile 395 arasında oynuyordu
+- 35 şirket eklendi, 21'inin kariyer sayfası bulundu. İlk sonuç: EWOR 6 🇹🇷 (hepsi "kurucu ortak" programı, klasik iş değil), Growe Talents 9 🌍, ClickHouse, Udacity, Enveritas 1'er 🌍
+- Careerjet kodu, iş akışı ayarı ve tanıtım sayfasındaki adı kaldırıldı; uyarı #4 kapatıldı. CAREERJET_KEY gizli ayarı duruyor (dokunulmadı, kullanılmıyor)
+
 ### Sonraki bakımda kontrol et
-- 🌍 sayısı ~250 civarında mı; yeni kural gerçek dünya geneli ilanı eliyor mu ("Belirsiz" sütunu)
+- Jooble sayısı aynı gün 42 → 26 → 25 → 30 oynadı (kod değişmedi, servis farklı sonuç veriyor). Düşük kalırsa incele
+- 🌍 sayısı ~600 civarında mı; Himalayas 🌍 ilanlarında tek şirket (micro1) çok mu yer kaplıyor; yeni kural gerçek dünya geneli ilanı eliyor mu ("Belirsiz" sütunu)
 - Konumu boş RSS ilanları (63 adet) sadece metindeki "global/international" ile 🌍 sayılıyor; WWR her ilana "Anywhere in the World" yazıyor (ör. ABD'ye özel satış işleri) → en zayıf nokta
 
 ## AÇIK İŞLER LİSTESİ (22.12.2026 itibarıyla — bakım sohbeti kapatıldı, her şey buraya devredildi)
 Bakım: Eski zamanlanmış görev KAPALI; send_later hatırlatması İPTAL. Projedeki görev her pazar ve perşembe 11:37'de çalışır (docs/BAKIM_TALIMATI.md). İlk çalışma 24.12.2026'da yapıldı.
 
 Kontrol edilecekler:
-1. Careerjet: sebep bulundu (24.12, kayıtsız internet adresi reddediliyor). Kullanıcının kapatma kararı bekleniyor.
+1. (BİTTİ 24.12) Careerjet kullanıcı onayıyla kaldırıldı. Tekrar önerme.
 2. (BİTTİ 24.12) "remote via glassdoor": Glassdoor yayıncısı yok ama yeni ilan getiriyor, kaldı.
 3. Yeni bulunan şirket sayfaları (Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland + Toptal, Appen, RWS, TELUS Digital, Insider, Trendyol…) 🇹🇷 ilan getiriyor mu? Bulunamayan ~22 şirket (Foundever, Concentrix, Transcom, 5CA, TaskUs, Welocalize, OneForma, Clickworker…) için Workday desteği gerekebilir → öner.
 4. (BİTTİ 24.12) ashby:deel ve greenhouse:coursera çıkarıldı.
