@@ -92,21 +92,52 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 
 ### 2026-12-22 — Bakım düzeni değişti
 - Kullanıcı her şeyin claude.ai projesinde olmasını istedi. Zamanlanmış görev (trig_01Rjd38a2WdAnkNBjb5BYe4d) projeye taşınamıyor ve her hafta ayrı oturum açıyordu → KAPATILDI (silinmedi).
-- (GEÇERSİZ, 22.12 aynı gün değişti) send_later zinciri iptal edildi. GÜNCEL DÜZEN: kullanıcı projedeki bir sohbetten "Uzaktan İş haftalık bakım" zamanlanmış görevini kurdu (her pazar 11:37 İstanbul, kendiliğinden tekrarlar). Yeni hatırlatma/görev KURMA. Talimat: docs/BAKIM_TALIMATI.md
+- (GEÇERSİZ, 22.12 aynı gün değişti) send_later zinciri iptal edildi. GÜNCEL DÜZEN: projedeki "Uzaktan İş bakımı (pazar ve perşembe)" zamanlanmış görevi, her pazar ve perşembe 11:37 İstanbul, kendiliğinden tekrarlar. Yeni hatırlatma/görev KURMA. Talimat: docs/BAKIM_TALIMATI.md
 - Kullanıcıya önerildi: tüm repoyu projeye GitHub ile bağlamak (Sync elle)
 
+## 2026-12-24 (perşembe bakımı)
+
+### Sayılar (düzeltme sonrası tarama, 08:48 UTC)
+- 🇹🇷 **317** (22.12'de ~300) · 🌍 **256** (22.12'de ~370; bu bakımdan hemen önce 322) · aday 4 · tekrar ayıklanan 54
+- 🇹🇷 kaynakları: Himalayas 168 · LinkedIn 84 · Jooble 35 · Indeed 12 · Jobgether/Lever 10 · Jobicy 5
+- JSearch bu ay 87/190; denetim için ek istek harcanmadı (bu hafta 0/8)
+- Son 7 gün: Bulut tarama ve Build APK çalışmalarının hepsi başarılı, 6 saatlik düzen aksamamış
+
+### Bulunan ve düzeltilenler
+- **🌍 Dünya'nın %22'si (322'nin 72'si) aslında tek ülkeye/bölgeye bağlıydı** (Ohio, Atlanta, "Remote-United-States", Americas, Montréal, Zürih, "Anywhere in India"…). Sebep: yer adı listede yoksa metindeki "global/international" sözü ilanı dünya geneli yapıyordu. Yer listesi genişledi; tanınmayan yer adı artık dünya geneli sayılmıyor (belirsiz olur). elig.py = Elig.java, 664 örnekte fark 0
+- Siteler arası tekrar: RSS başlığı "İş at Şirket" ayrılmıyordu → 7 gerçek tekrar. "&amp;" yazan başlıklar düzeldi
+- JSearch'te uzaktan olmayan 4 ilan ("uzaktan destek/iletişim/izleme", "hibrid") elendi; saklanan eski ilanlara da yeni kural uygulanıyor
+- Kopyalar birleşirken Türkiye olan kopyanın konumu/linki korunuyor (Türkiye etiketi Atlanta konumuyla görünebiliyordu)
+- "İzmir/İstanbul" büyük İ ile yazılınca tanınmıyordu → düzeldi
+- Ölü kaynaklar çıkarıldı: greenhouse:coursera (3 tarama 404), ashby:deel (19 tarama 404). Uyarı #3 ve #8 kapatıldı
+- Uygulama **v3.6 (build-32)**, imza yeni anahtarla doğrulandı: Ayarlar'da sürüm numarası (söz verilen iş), 15.000 karakterden uzun ilanların sonu da çevriliyor, telefondaki 🌍 ilanlar yeni kuralla yeniden kontrol ediliyor. Telefonda denenmedi (yalnızca derleme ve imza doğrulandı)
+
+### Açık işlerin cevapları
+- **Careerjet:** 403'ün sebebi belli: "Unauthorized access from IP …". Servis kayıtlı olmayan internet adreslerini reddediyor; GitHub'ın adresi her taramada değişiyor. Onay beklemek çözmez. Kullanıcıya kapatma önerildi; uyarı #4 cevap gelene kadar açık
+- **Glassdoor araması:** 23.12'de 16 yeni ilan getirdi ama hiçbiri Glassdoor yayıncılı değil (LinkedIn 36, eleman.net 1; o günün tüm aramaları). Arama işe yarıyor, Glassdoor kaynağı gelmiyor → kalsın
+- **Yeni şirket sayfaları:** Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland 🇹🇷 ilan getirmedi. Keşiften 🇹🇷 getirenler: EverAI 2, Dataroid 1
+- **Jooble:** 35 ilan, 23.12 sıkılaştırmasından sonra listede açık bir yanlış görülmedi (metinler kısa parça, kesin değil)
+
+### Sunulan fikirler (cevap bekleniyor)
+1. **Himalayas'ın dünya geneli araması:** genel liste 3000 ilanda kesiliyor, 🌍 için sadece son ~1,2 günü görüyoruz. API'nin `worldwide=true` filtresiyle 15 günün tamamı taranabilir. Kolay (himalayas_tr benzeri), ücretsiz
+2. **Türkiye'den işe alan ~35 yabancı şirketi keşif listesine ekle:** github.com/dpdev69/turkiye-remote-sirketler (veri CC BY 4.0, atıf: Göçmeden). Bizde olmayanlar: Metabase, DuckDuckGo, n8n, ClickHouse, Paddle, Sticker Mule, Time Doctor, Udacity… Kolay
+
+### Sonraki bakımda kontrol et
+- 🌍 sayısı ~250 civarında mı; yeni kural gerçek dünya geneli ilanı eliyor mu ("Belirsiz" sütunu)
+- Konumu boş RSS ilanları (63 adet) sadece metindeki "global/international" ile 🌍 sayılıyor; WWR her ilana "Anywhere in the World" yazıyor (ör. ABD'ye özel satış işleri) → en zayıf nokta
+
 ## AÇIK İŞLER LİSTESİ (22.12.2026 itibarıyla — bakım sohbeti kapatıldı, her şey buraya devredildi)
-Bakım: Eski zamanlanmış görev KAPALI; send_later hatırlatması İPTAL. Kullanıcı 22.12'de projeden yeni görevi kurdu (her pazar 11:37, docs/BAKIM_TALIMATI.md). İlk çalışma 27.12.2026.
+Bakım: Eski zamanlanmış görev KAPALI; send_later hatırlatması İPTAL. Projedeki görev her pazar ve perşembe 11:37'de çalışır (docs/BAKIM_TALIMATI.md). İlk çalışma 24.12.2026'da yapıldı.
 
 Kontrol edilecekler:
-1. Careerjet 403 hatası sürüyor mu? Sürüyorsa kullanıcıyla Careerjet yayıncı hesabındaki "API'ye erişim" sayfasına bak (onay durumu, anahtar doğru mu).
-2. JSearch "remote via glassdoor" (23.12 ilk sırada) Glassdoor yayıncılı ilan getirdi mi? Getirmiyorsa kaldır, yerine daha verimli arama öner.
+1. Careerjet: sebep bulundu (24.12, kayıtsız internet adresi reddediliyor). Kullanıcının kapatma kararı bekleniyor.
+2. (BİTTİ 24.12) "remote via glassdoor": Glassdoor yayıncısı yok ama yeni ilan getiriyor, kaldı.
 3. Yeni bulunan şirket sayfaları (Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland + Toptal, Appen, RWS, TELUS Digital, Insider, Trendyol…) 🇹🇷 ilan getiriyor mu? Bulunamayan ~22 şirket (Foundever, Concentrix, Transcom, 5CA, TaskUs, Welocalize, OneForma, Clickworker…) için Workday desteği gerekebilir → öner.
-4. ashby:deel 22.12'de 404 verdi; 3 taramadır sürerse sağlık uyarısı açılır → sources.json'dan çıkar.
-5. 🌍 Dünya sekmesi: yeni ülke/başlık kuralı yanlış ilan eliyor mu (Europe ve EMEA kararları; "AI Technical Mentor (US, Canada, Europe, MENA, APAC)" gibi çok bölgeli ilanlar başlık kuralıyla eleniyor — gerekirse düzelt).
+4. (BİTTİ 24.12) ashby:deel ve greenhouse:coursera çıkarıldı.
+5. (24.12'de kurallar yeniden genişletildi) 🌍 Dünya sekmesi: yeni ülke/başlık kuralı yanlış ilan eliyor mu (Europe ve EMEA kararları; "AI Technical Mentor (US, Canada, Europe, MENA, APAC)" gibi çok bölgeli ilanlar başlık kuralıyla eleniyor — gerekirse düzelt).
 6. Jooble sıkı filtresi: "... - Turkey" başlıklı, muhtemelen uzaktan ama metinde açıkça yazmayan ilanlar eleniyor. Kayıp çoksa filtreyi gevşetmeyi değerlendir.
-7. KÜÇÜK SÖZ (kullanıcıya verildi): Ayarlar (⚙) ekranının altına uygulama sürüm numarasını ekle (yeni APK gerekir; versionCode/Name artır).
+7. (BİTTİ 24.12) Ayarlar ekranında sürüm numarası var (v3.6).
 8. Jobgether, şirket adını gizleyerek yeniden yayınladığı ilanlar yüzünden ara sıra aynı iş iki kez görünebilir (bilinen sınır, çözüm yok).
-9. Kullanıcı 3.5'i (build-31) kurdu mu bilinmiyor; telefonda sürüm Ayarlar → Uygulamalar → Uzaktan İş'ten görülüyor.
+9. Kullanıcı 3.6'yı (build-32) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
 
 Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma.
