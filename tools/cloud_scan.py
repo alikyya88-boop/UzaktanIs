@@ -1,7 +1,7 @@
 """Bulut tarayıcı: her gün GitHub'da çalışır.
 Bütün kaynakları + JSearch'ü (LinkedIn/Indeed/Glassdoor…) tarar, uygulamanın kurallarıyla süzer,
 sonucu data dalına jobs.json + REPORT.md + report.json olarak yazar. Telefon sadece jobs.json'u indirir."""
-import json, re, os, sys, time, hashlib, html, urllib.request, urllib.parse, urllib.error, concurrent.futures as cf
+import json, re, os, sys, time, hashlib, html, threading, urllib.request, urllib.parse, urllib.error, concurrent.futures as cf
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
@@ -141,18 +141,27 @@ def jobicy():
         cur = o.get("nextCursor")
         if not cur or not o.get("hasMore") or old < CUT: break
     return out
+# Üç Himalayas taraması aynı anda çalışıyor; birlikte hızlı gidince site 429 verip taramayı yarıda kesiyor.
+# Hepsi aynı sıradan geçer: toplamda saniyede en fazla bir istek.
+_HIM_LOCK, _him_next = threading.Lock(), 0.0
+def himalayas_get(u):
+    global _him_next
+    with _HIM_LOCK:
+        wait = _him_next - time.time()
+        if wait > 0: time.sleep(wait)
+        _him_next = time.time() + 1.0
+    return get(u)
 def himalayas():
     out, cur, prev = [], None, None
     for _ in range(150):
         u = "https://himalayas.app/jobs/api?limit=20" + (f"&cursor={urllib.parse.quote(str(cur))}" if cur else "")
         o = None
         for att in range(5):
-            try: o = json.loads(get(u)); break
+            try: o = json.loads(himalayas_get(u)); break
             except Exception as e:
                 if "429" in str(e) and att < 4: time.sleep(15 * (att + 1)); continue
-                if out: return out
+                if out: print(f"Himalayas yarıda kesildi ({len(out)} ilan): {e} {u[:90]}"); return out
                 raise
-        time.sleep(1.0)
         a = o.get("jobs") or []
         if not a or a[0].get("guid") == prev: break
         prev = a[0].get("guid")
@@ -180,12 +189,11 @@ def himalayas_search(params, default_loc, trhint):
         u = f"https://himalayas.app/jobs/api/search?{params}&sort=recent&page={page}"
         o = None
         for att in range(5):
-            try: o = json.loads(get(u)); break
+            try: o = json.loads(himalayas_get(u)); break
             except Exception as e:
                 if "429" in str(e) and att < 4: time.sleep(15 * (att + 1)); continue
-                if out: return out
+                if out: print(f"Himalayas yarıda kesildi ({len(out)} ilan): {e} {u[:90]}"); return out
                 raise
-        time.sleep(1.0)
         a = o.get("jobs") or []
         if not a: break
         fresh = 0
@@ -202,6 +210,7 @@ def himalayas_search(params, default_loc, trhint):
                          x.get("applicationLink", ""), trhint=trhint))
         old_pages = old_pages + 1 if fresh == 0 else 0
         if old_pages >= 3: break
+    print(f"Himalayas {params}: {page} sayfa, {len(out)} ilan")
     return out
 
 def arbeitnow():
