@@ -229,6 +229,8 @@ def remotejobs_org():
             loc, tr = x.get("location") or "", "TR" in allowed
             if tr and not TRWORD.search(loc): loc = "Türkiye" + (f" ve {len(allowed) - 1} ülke daha" if len(allowed) > 1 else "")
             elif n.get("scope") == "worldwide" and not loc.strip(" -").lower().startswith(("anywhere", "worldwide", "global")): loc = "Worldwide"
+            # Bu etiketi ABD'ye özel ilanlara da koyuyor (Dropbox, Okta…): dünya geneli sayılması için metinde de yazmalı
+            if loc.strip().lower() == "anywhere in the world": loc = ""
             out.append(J("RemoteJobs.org", x.get("id"), x.get("title"), (x.get("company") or {}).get("name"), loc, x.get("type"),
                          x.get("salary_text") or sal(x.get("salary_min"), x.get("salary_max"), x.get("salary_currency") or "", x.get("salary_period") or ""),
                          x.get("url"), x.get("description"), ts, x.get("apply_url") or "", trhint=tr))
