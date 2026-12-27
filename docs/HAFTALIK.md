@@ -132,6 +132,29 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - 🌍 sayısı ~600 civarında mı; Himalayas 🌍 ilanlarında tek şirket (micro1) çok mu yer kaplıyor; yeni kural gerçek dünya geneli ilanı eliyor mu ("Belirsiz" sütunu)
 - Konumu boş RSS ilanları (63 adet) sadece metindeki "global/international" ile 🌍 sayılıyor; WWR her ilana "Anywhere in the World" yazıyor (ör. ABD'ye özel satış işleri) → en zayıf nokta
 
+## 2026-12-27 (pazar bakımı)
+
+### Sayılar (düzeltme sonrası tarama, 08:46 UTC)
+- 🇹🇷 **603** (24.12: 312) · 🌍 **450** (24.12: 607; bugün düzeltmeden önce 491) · aday 4 · tekrar ayıklanan 96
+- 🇹🇷 kaynakları: Himalayas 428 (24.12: 168) · LinkedIn 104 · Jooble 26 · Indeed 22 · Jobgether/Lever 9 · Jobicy 4
+- JSearch bu ay 105/190; ek istek harcanmadı (bu hafta 0/8). 24.12'den beri 12 zamanlı taramanın hepsi başarılı, ulaşılamayan kaynak ve açık uyarı yok
+- **🇹🇷 neden ikiye katlandı:** Himalayas'ın Türkiye araması 24.12 sabahına kadar 14 sayfada bitiyordu, aynı gün öğleden beri 85 sayfa geliyor (kod değişmedi, servis tarafı; sebebi bilinmiyor). Yeni gelenlerin çoğu Türkiye'nin de adı geçen, onlarca-yüzlerce ülkeye açık ilanlar (Mercor 40, Canonical 23)
+
+### Bulunan ve düzeltilenler
+- **Yanlış 🌍 ilanlar:** konumu boş/"Remote" olan ilan, metinde "global leader", "customers worldwide" gibi şirket tanıtımı geçince dünya geneli sayılıyordu. Artık işe alım/çalışma yeri sözü gerekiyor ("work from anywhere", "we hire globally", "remote (global)"); başlıkta EMEA/worldwide da yeter. ~50 ilan 🌍'dan çıktı. "Real Work From Anywhere" sitesi yalnızca yer şartsız ilan topladığı için boş konumu "Anywhere" sayılıyor. elig.py = Elig.java, 1166 örnekte fark 0
+- **Uzun konumlar:** 351 🇹🇷 ilanın konumunda ülkeler tek tek yazıyordu (2500 harfe kadar) → "Türkiye ve 150 ülke daha"
+- Uzaktan olmayan 2 ilan elendi ("Remote: No", "uzaktan çalışmayı düşünmüyoruz")
+- Uygulama **v3.7 (build-33)**, imza doğrulandı: yeni 🌍 kuralı + telefondaki eski uzun konumlar kısalıyor. Telefonda denenmedi
+
+### Sunulan fikirler (cevap bekleniyor)
+1. **RemoteJobs.org kaynağı:** ücretsiz, anahtarsız servis; `https://remotejobs.org/api/v1/jobs?country=TR&limit=50` Türkiye'ye açık ilanları veriyor (denendi, çalışıyor). Şart: uygulamada siteye görünür link. Bazı ilanlar bizde zaten var; ilanlar en az 72 saat gecikmeli. Kolay
+2. **Uygulamada arama kutusu + "Türkiye'ye özel" süzgeci:** 600 ilan içinde kelimeyle arama ve onlarca ülkeye açık ilanları gizleyebilme. Orta
+
+### Sonraki bakımda kontrol et
+- Himalayas 🇹🇷 ~430'da kalıyor mu, yine 14 sayfaya düşer mi (günlükte "farklı kayıt" ve "son sayfalar eski/tekrar" yazıyor)
+- Yeni 🌍 kuralı gerçek dünya geneli ilan kaçırıyor mu ("Belirsiz" sütunu); Invisible Technologies 106 ilanla 🌍'nın dörtte biri
+- İşverenin yanlışlıkla "uzaktan" işaretlediği işler var (temizlik, özel güvenlik; 3 ilan); çoğalırsa kural eklenebilir
+
 ## AÇIK İŞLER LİSTESİ (22.12.2026 itibarıyla — bakım sohbeti kapatıldı, her şey buraya devredildi)
 Bakım: Eski zamanlanmış görev KAPALI; send_later hatırlatması İPTAL. Projedeki görev her pazar ve perşembe 11:37'de çalışır (docs/BAKIM_TALIMATI.md). İlk çalışma 24.12.2026'da yapıldı.
 
@@ -140,10 +163,10 @@ Kontrol edilecekler:
 2. (BİTTİ 24.12) "remote via glassdoor": Glassdoor yayıncısı yok ama yeni ilan getiriyor, kaldı.
 3. Yeni bulunan şirket sayfaları (Teleperformance, TTEC, SupportYourApp, Alorica, Sutherland + Toptal, Appen, RWS, TELUS Digital, Insider, Trendyol…) 🇹🇷 ilan getiriyor mu? Bulunamayan ~22 şirket (Foundever, Concentrix, Transcom, 5CA, TaskUs, Welocalize, OneForma, Clickworker…) için Workday desteği gerekebilir → öner.
 4. (BİTTİ 24.12) ashby:deel ve greenhouse:coursera çıkarıldı.
-5. (24.12'de kurallar yeniden genişletildi) 🌍 Dünya sekmesi: yeni ülke/başlık kuralı yanlış ilan eliyor mu (Europe ve EMEA kararları; "AI Technical Mentor (US, Canada, Europe, MENA, APAC)" gibi çok bölgeli ilanlar başlık kuralıyla eleniyor — gerekirse düzelt).
+5. (24.12 ve 27.12'de kurallar değişti) 🌍 Dünya sekmesi: yeni ülke/başlık kuralı yanlış ilan eliyor mu (Europe ve EMEA kararları; "AI Technical Mentor (US, Canada, Europe, MENA, APAC)" gibi çok bölgeli ilanlar başlık kuralıyla eleniyor — gerekirse düzelt).
 6. Jooble sıkı filtresi: "... - Turkey" başlıklı, muhtemelen uzaktan ama metinde açıkça yazmayan ilanlar eleniyor. Kayıp çoksa filtreyi gevşetmeyi değerlendir.
 7. (BİTTİ 24.12) Ayarlar ekranında sürüm numarası var (v3.6).
 8. Jobgether, şirket adını gizleyerek yeniden yayınladığı ilanlar yüzünden ara sıra aynı iş iki kez görünebilir (bilinen sınır, çözüm yok).
-9. Kullanıcı 3.6'yı (build-32) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
+9. Kullanıcı 3.7'yi (build-33) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
 
 Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma.

@@ -2,7 +2,7 @@
 
 ## Sistem
 - **Repo:** github.com/alikyya88-boop/UzaktanIs (herkese açık)
-- **Uygulama:** Java Android, sürüm **3.6** (build-32). APK: GitHub Releases → build-N.
+- **Uygulama:** Java Android, sürüm **3.7** (build-33). APK: GitHub Releases → build-N.
 - **Bulut tarama:** GitHub Actions, 6 saatte bir (`tools/cloud_scan.py`, `tools/elig.py`, `.github/workflows/cloud.yml`). Sonuç `data` dalına yazılır (jobs.json, REPORT.md, report.json, state.json). Telefon jobs.json'u indirir.
 - **Kaynak listesi:** `sources.json` (RSS + şirket kariyer sayfaları + `seed_companies` şirket listesi). Yeni APK gerekmeden düzenlenebilir.
 - **Bakım:** claude.ai projesindeki görev her pazar ve perşembe 11:37'de (İstanbul) `docs/BAKIM_TALIMATI.md` talimatını uygular. Notlar ve **açık işler listesi** `docs/HAFTALIK.md` dosyasında.
@@ -11,7 +11,7 @@
 ## Kullanıcının kriterleri
 - Son 15 gün, **tamamen uzaktan**, staj yok.
 - 🇹🇷 Türkiye sekmesi: ilanda Türkiye açıkça yazmalı.
-- 🌍 Dünya sekmesi: ülke şartı olmayan ilanlar. "Avrupa", tek bir ülke ya da başlıkta başka ülke/bölge geçen ilanlar elenir; tanınmayan yer adı dünya geneli sayılmaz (v3.6); EMEA dünya geneli sayılır.
+- 🌍 Dünya sekmesi: ülke şartı olmayan ilanlar. "Avrupa", tek bir ülke ya da başlıkta başka ülke/bölge geçen ilanlar elenir; tanınmayan yer adı dünya geneli sayılmaz (v3.6); metindeki çıplak "global/worldwide" yetmez, işe alım sözü gerekir (v3.7); EMEA dünya geneli sayılır.
 - Sekmeler: 🇹🇷 Türkiye · 🌍 Dünya · ⭐ Favori · ✅ Başvuru · ✖ Elendi.
 - Otomatik silme: Yeni 30 gün, Favori 30 gün, Elendi 7 gün; Başvuru silinmez. Bir ilan bir kez görünür.
 - Çeviri: Gemini (telefonda, kullanıcının anahtarı).
@@ -33,9 +33,9 @@
 - 🌍 Dünya sekmesi eklendi (v3.4). Ülke listesi genişletildi ve başlıkta başka ülke geçen ilanlar elendi (v3.5).
 - Tekrar ayıklama: şirket ekleri (Inc., Ltd. Şti.), Türkçe harfler ve büyük/küçük harf farkı birleştiriliyor. Jobgether'in şirket adını gizlediği kopyalar birleştirilemiyor.
 
-## Sayılar (24 Aralık 2026)
-- 🇹🇷 312 ilan · 🌍 607 ilan (Himalayas dünya geneli araması eklendikten sonra)
-- En çok 🇹🇷 ilan getirenler: Himalayas 168 · LinkedIn 84 · Jooble 35 · Indeed 12 · Jobgether ~10
+## Sayılar (27 Aralık 2026)
+- 🇹🇷 603 ilan · 🌍 450 ilan
+- En çok 🇹🇷 ilan getirenler: Himalayas 428 · LinkedIn 104 · Jooble 26 · Indeed 22 · Jobgether ~9
 
 ## GitHub gizli ayarları (Settings → Secrets and variables → Actions)
 `JSEARCH_KEY` · `SERPAPI_KEY` (kapalı) · `SIGN_KS_B64` · `SIGN_KS_PASS` · `JOOBLE_KEY` · `CAREERJET_KEY` (kullanılmıyor)
