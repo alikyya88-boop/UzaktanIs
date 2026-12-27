@@ -2,7 +2,7 @@
 
 Son 15 günde yayınlanmış full remote iş ilanlarını toplayan, Türkçeye çeviren Android uygulaması.
 
-- Kaynaklar: Remotive, RemoteOK, We Work Remotely, Jobicy, Himalayas, Arbeitnow, Working Nomads, The Muse, Hacker News "Who is hiring", 25 RSS sitesi ve ~180 şirketin kendi kariyer sayfası (Greenhouse / Lever / Ashby)
+- Kaynaklar: Remotive, RemoteOK, We Work Remotely, Jobicy, Himalayas, Arbeitnow, Working Nomads, The Muse, [RemoteJobs.org](https://remotejobs.org), Hacker News "Who is hiring", 25 RSS sitesi ve ~180 şirketin kendi kariyer sayfası (Greenhouse / Lever / Ashby)
 - `sources.json` dosyasına site/şirket ekleyince uygulama bir sonraki yenilemede onları da tarar (yeni APK gerekmez)
 - Sekmeler: 🇹🇷 Türkiye · 🌍 Dünya · Favori · Başvuru · Elendi
 - Yeni bölümünde 1 ay işlem yapılmayan ilan otomatik silinir

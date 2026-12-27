@@ -213,6 +213,28 @@ def himalayas_search(params, default_loc, trhint):
     print(f"Himalayas {params}: {page} sayfa, {len(seen)} farklı kayıt, {len(out)} ilan, son sayfalar eski/tekrar: {old_pages}")
     return out
 
+def remotejobs_org():
+    """RemoteJobs.org: Türkiye'den başvurulabilen ilanlar (dünya geneli dahil). Ücretsiz, anahtarsız; saatte en fazla 200 istek.
+    Şartı: uygulamada siteye görünür bağlantı (DetailActivity) ve başvuru bağlantısının değiştirilmemesi."""
+    out, off = [], 0
+    for _ in range(40):
+        o = json.loads(get(f"https://remotejobs.org/api/v1/jobs?country=TR&sort=recent&limit=50&offset={off}"))
+        a = o.get("data") or []
+        if not a: break
+        for x in a:
+            ts = iso(x.get("posted_at"))
+            if ts < CUT: continue
+            n = x.get("location_normalization") or {}
+            allowed = [str(k).upper() for k in n.get("allowed_countries") or []]
+            loc, tr = x.get("location") or "", "TR" in allowed
+            if tr and not TRWORD.search(loc): loc = "Türkiye" + (f" ve {len(allowed) - 1} ülke daha" if len(allowed) > 1 else "")
+            elif n.get("scope") == "worldwide" and not loc.strip(" -").lower().startswith(("anywhere", "worldwide", "global")): loc = "Worldwide"
+            out.append(J("RemoteJobs.org", x.get("id"), x.get("title"), (x.get("company") or {}).get("name"), loc, x.get("type"),
+                         x.get("salary_text") or sal(x.get("salary_min"), x.get("salary_max"), x.get("salary_currency") or "", x.get("salary_period") or ""),
+                         x.get("url"), x.get("description"), ts, x.get("apply_url") or "", trhint=tr))
+        if iso(a[-1].get("posted_at")) < CUT or not (o.get("pagination") or {}).get("has_more"): break
+        off += len(a); time.sleep(0.5)
+    return out
 def arbeitnow():
     out = []
     for p in range(1, 9):
@@ -715,7 +737,7 @@ def main():
     cfg = json.load(open("sources.json"))
     state_path = os.path.join(OUT, "state.json")
     state = json.load(open(state_path)) if os.path.exists(state_path) else {}
-    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Himalayas 🇹🇷": himalayas_tr, "Himalayas 🌍": himalayas_world, "Arbeitnow": arbeitnow,
+    tasks = {"Remotive": remotive, "RemoteOK": remoteok, "Jobicy": jobicy, "Himalayas": himalayas, "Himalayas 🇹🇷": himalayas_tr, "Himalayas 🌍": himalayas_world, "RemoteJobs.org": remotejobs_org, "Arbeitnow": arbeitnow,
              "Working Nomads": wn, "Hacker News": hn, "Jooble": jooble,
              "We Work Remotely": lambda: rss("wwr", "https://weworkremotely.com/remote-jobs.rss", True)}
     for r in cfg["rss"]:

@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -24,7 +25,13 @@ public class MainActivity extends Activity implements Engine.Listener {
     static final int TABS = 5;
 
     int tab = 0;
-    List<Job> items = new ArrayList<>();
+    /** all: sekmedeki bütün ilanlar; items: arama ve süzgeçten geçip ekranda görünenler */
+    List<Job> all = new ArrayList<>(), items = new ArrayList<>();
+    String query = "";
+    boolean trOnly;
+    EditText search;
+    Button clear, trOnlyBtn;
+    TextView shown;
     Button[] tabs = new Button[TABS];
     TextView status, empty;
     Button refreshBtn;
@@ -76,6 +83,12 @@ public class MainActivity extends Activity implements Engine.Listener {
             tabs[i] = t;
         }
         root.addView(tabRow, Ui.matchWrap(c, 10));
+        root.addView(filterRow(c), Ui.matchWrap(c, 8));
+        shown = Ui.text(c, "", 12, Ui.MUTED, false);
+        root.addView(shown, Ui.matchWrap(c, 4));
+        // Açılışta arama kutusu seçili olup klavyeyi açmasın
+        root.setFocusableInTouchMode(true);
+        root.requestFocus();
 
         FrameLayout frame = new FrameLayout(c);
         list = new ListView(c);
@@ -123,6 +136,79 @@ public class MainActivity extends Activity implements Engine.Listener {
     protected void onDestroy() {
         if (Engine.listener == this) Engine.listener = null;
         super.onDestroy();
+    }
+
+    /** Arama kutusu + yalnızca Türkiye sekmesinde görünen "Türkiye'ye özel" düğmesi. */
+    LinearLayout filterRow(Context c) {
+        trOnly = Engine.prefs(this).getBoolean("trOnlyList", false);
+        LinearLayout row = Ui.row(c);
+        search = new EditText(c);
+        search.setHint("🔎 Başlık, şirket, şehir ara");
+        search.setHintTextColor(Ui.MUTED);
+        search.setTextColor(Ui.TEXT);
+        search.setTextSize(14);
+        search.setSingleLine(true);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setBackground(Ui.round(Ui.CARD, Ui.dp(c, 10)));
+        search.setPadding(Ui.dp(c, 12), Ui.dp(c, 9), Ui.dp(c, 12), Ui.dp(c, 9));
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int n) { }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                query = e.toString();
+                applyFilter();
+                list.setSelection(0);
+            }
+        });
+        search.setOnEditorActionListener((v, id, ev) -> { hideKeyboard(); return true; });
+        row.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+
+        clear = Ui.button(c, "✕", Ui.CARD);
+        clear.setTextSize(14);
+        clear.setOnClickListener(v -> { search.setText(""); hideKeyboard(); });
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(Ui.dp(c, 44), -2);
+        clp.leftMargin = Ui.dp(c, 4);
+        row.addView(clear, clp);
+
+        trOnlyBtn = Ui.button(c, "Türkiye'ye özel", Ui.CARD);
+        trOnlyBtn.setTextSize(13);
+        trOnlyBtn.setOnClickListener(v -> {
+            trOnly = !trOnly;
+            Engine.prefs(this).edit().putBoolean("trOnlyList", trOnly).apply();
+            applyFilter();
+            list.setSelection(0);
+        });
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.leftMargin = Ui.dp(c, 4);
+        row.addView(trOnlyBtn, tlp);
+        return row;
+    }
+
+    void hideKeyboard() {
+        search.clearFocus();
+        android.view.inputmethod.InputMethodManager im =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
+    }
+
+    /** Listeyi arama kutusuna ve süzgece göre daraltır. */
+    void applyFilter() {
+        boolean trTab = TAB_STATUS[tab] == Db.NEW_TR;
+        boolean searching = !query.trim().isEmpty(), only = trTab && trOnly;
+        items = Filter.apply(all, query, only);
+        adapter.notifyDataSetChanged();
+        clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
+        trOnlyBtn.setVisibility(trTab ? View.VISIBLE : View.GONE);
+        trOnlyBtn.setText(only ? "✓ Türkiye'ye özel" : "Türkiye'ye özel");
+        trOnlyBtn.setBackground(Ui.round(only ? Ui.ACCENT : Ui.CARD, Ui.dp(this, 10)));
+        shown.setVisibility(searching || only ? View.VISIBLE : View.GONE);
+        shown.setText(all.size() + " ilandan " + items.size() + " tanesi gösteriliyor"
+                + (only ? " (başka ülkelere de açık olanlar gizli)" : ""));
+        if ((searching || only) && !all.isEmpty()) {
+            empty.setText(searching ? "Aramana uyan ilan yok." : "Yalnızca Türkiye'ye açık ilan yok.\n\"Türkiye'ye özel\" düğmesine basıp hepsini görebilirsin.");
+        } else {
+            setEmptyText();
+        }
     }
 
     /** Otomatik okunamayan büyük siteler: hazır filtreli aramayı tarayıcıda açar. */
@@ -175,9 +261,12 @@ public class MainActivity extends Activity implements Engine.Listener {
 
     void reload() {
         batchStart = Engine.prefs(this).getLong("batchStart", 0);
-        items = Db.get(this).list(TAB_STATUS[tab], Engine.onlyTR(this));
-        adapter.notifyDataSetChanged();
+        all = Db.get(this).list(TAB_STATUS[tab], Engine.onlyTR(this));
         updateTabs();
+        applyFilter();
+    }
+
+    void setEmptyText() {
         switch (TAB_STATUS[tab]) {
             case Db.NEW_TR:
                 empty.setText(Engine.refreshing.get() ? "İlanlar toplanıyor…"
@@ -208,8 +297,8 @@ public class MainActivity extends Activity implements Engine.Listener {
 
     void move(Job j, int to) {
         Db.get(this).setStatus(j.key, to);
-        items.remove(j);
-        adapter.notifyDataSetChanged();
+        all.remove(j);
+        applyFilter();
         updateTabs();
         String m;
         switch (to) {

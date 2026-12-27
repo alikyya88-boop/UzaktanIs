@@ -47,6 +47,14 @@ public class DetailActivity extends Activity {
 
         col.addView(Ui.text(c, Util.sourceName(j.source) + " · " + Util.ago(j.pubTs) + " (" + Util.date(j.pubTs) + ")",
                 13, Ui.MUTED, false));
+        if ("RemoteJobs.org".equals(j.source)) {
+            // Servisin ücretsiz kullanım şartı: siteye görünür bağlantı
+            TextView by = Ui.text(c, "Powered by RemoteJobs.org", 13, Ui.ACCENT, false);
+            by.setOnClickListener(v -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://remotejobs.org"))); } catch (Exception ignored) { }
+            });
+            col.addView(by, Ui.matchWrap(c, 2));
+        }
         col.addView(Ui.text(c, j.shownTitle(), 22, Ui.TEXT, true), Ui.matchWrap(c, 6));
         if (j.titleTr != null && !j.titleTr.equals(j.title)) {
             col.addView(Ui.text(c, j.title, 14, Ui.MUTED, false), Ui.matchWrap(c, 2));
