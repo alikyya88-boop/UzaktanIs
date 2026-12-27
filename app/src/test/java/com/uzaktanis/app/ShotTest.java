@@ -1,7 +1,7 @@
 package com.uzaktanis.app;
 import android.app.Activity; import android.graphics.*; import android.view.*; import org.json.*; import java.util.*; import java.io.*; import java.nio.file.*;
 import org.junit.*; import org.junit.runner.RunWith; import org.robolectric.*; import org.robolectric.annotation.*;
-@RunWith(RobolectricTestRunner.class) @Config(sdk=34, qualifiers="w360dp-h740dp-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
+@RunWith(RobolectricTestRunner.class) @org.robolectric.annotation.Config(sdk=34, qualifiers="w360dp-h740dp-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class ShotTest {
  void shot(Activity a,String n) throws Exception { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); View v=a.getWindow().getDecorView(); int w=720,h=1480;
   v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY)); v.layout(0,0,w,h);
