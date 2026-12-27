@@ -146,11 +146,19 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Uzaktan olmayan 2 ilan elendi ("Remote: No", "uzaktan çalışmayı düşünmüyoruz")
 - Uygulama **v3.7 (build-33)**, imza doğrulandı: yeni 🌍 kuralı + telefondaki eski uzun konumlar kısalıyor. Telefonda denenmedi
 
-### Sunulan fikirler (cevap bekleniyor)
+### Sunulan fikirler (27.12 kullanıcı ikisini de onayladı → YAPILDI, v3.8)
 1. **RemoteJobs.org kaynağı:** ücretsiz, anahtarsız servis; `https://remotejobs.org/api/v1/jobs?country=TR&limit=50` Türkiye'ye açık ilanları veriyor (denendi, çalışıyor). Şart: uygulamada siteye görünür link. Bazı ilanlar bizde zaten var; ilanlar en az 72 saat gecikmeli. Kolay
 2. **Uygulamada arama kutusu + "Türkiye'ye özel" süzgeci:** 600 ilan içinde kelimeyle arama ve onlarca ülkeye açık ilanları gizleyebilme. Orta
 
+### Onay sonrası yapılanlar (aynı gün, v3.8 / build-34)
+- **RemoteJobs.org** eklendi (`remotejobs_org()`). 15 günde 57 kayıt; "Türkiye" yazan 5, çoğu WWR ile aynı ilanlar. "Anywhere in the World" etiketini ABD'ye özel ilanlara da koyuyor (Dropbox, Okta TS/SCI) → o etiket tek başına yetmiyor, metinde de yazmalı. Ücretsiz kullanım şartı: ilan ekranında "Powered by RemoteJobs.org" bağlantısı (kaldırma)
+- **Arama kutusu** her sekmede: başlık (çeviri + orijinal), şirket, konum; Türkçe harf ve büyük/küçük harf farkı yok. **"Türkiye'ye özel"** düğmesi 🇹🇷 sekmesinde: konumunda başka ülke de yazan ilanları gizler (603 → 234), seçim hatırlanır. Kod: `Filter.java`
+- Dar ekranda "Uzaktan İş" başlığı üç satıra bölünüyordu → düzeldi
+- Ekranlar gerçek ilanlarla bilgisayarda denendi (Robolectric, yalnızca `claude/project-thread-igbxpd` dalında); telefonda denenmedi
+
 ### Sonraki bakımda kontrol et
+- RemoteJobs.org kaç yeni ilan getiriyor (WWR kopyaları dışında); çok azsa kullanıcıya kaldırmayı sor
+- WWR'nin "Anywhere in the World" etiketi de aynı sebeple zayıf
 - Himalayas 🇹🇷 ~430'da kalıyor mu, yine 14 sayfaya düşer mi (günlükte "farklı kayıt" ve "son sayfalar eski/tekrar" yazıyor)
 - Yeni 🌍 kuralı gerçek dünya geneli ilan kaçırıyor mu ("Belirsiz" sütunu); Invisible Technologies 106 ilanla 🌍'nın dörtte biri
 - İşverenin yanlışlıkla "uzaktan" işaretlediği işler var (temizlik, özel güvenlik; 3 ilan); çoğalırsa kural eklenebilir
@@ -167,6 +175,6 @@ Kontrol edilecekler:
 6. Jooble sıkı filtresi: "... - Turkey" başlıklı, muhtemelen uzaktan ama metinde açıkça yazmayan ilanlar eleniyor. Kayıp çoksa filtreyi gevşetmeyi değerlendir.
 7. (BİTTİ 24.12) Ayarlar ekranında sürüm numarası var (v3.6).
 8. Jobgether, şirket adını gizleyerek yeniden yayınladığı ilanlar yüzünden ara sıra aynı iş iki kez görünebilir (bilinen sınır, çözüm yok).
-9. Kullanıcı 3.7'yi (build-33) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
+9. Kullanıcı 3.8'i (build-34) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
 
 Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma.
