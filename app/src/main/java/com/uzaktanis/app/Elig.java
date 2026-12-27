@@ -25,6 +25,10 @@ public class Elig {
     static final Pattern TURKEY_P = Pattern.compile("\\b(turkey|türkiye|turkiye|istanbul|ankara|izmir|turkish)\\b");
     static final Pattern WORLD_P = Pattern.compile("(worldwide|anywhere|global(ly)?\\b|work from anywhere|any country"
             + "|no location restriction|location[- ]independent|all countries|international|\\bemea\\b)");
+    // Metindeki çıplak "global/international/worldwide" çoğu zaman şirketi anlatır ("global leader", "customers worldwide");
+    // konum boşken ilanı dünya geneli saymak için işe alım/çalışma yeri sözü gerekir ("work from anywhere", "we hire globally", "remote (global)").
+    static final Pattern WORLD_DESC = Pattern.compile("\\b(work|working|works|live|based|located|hire|hires|hiring|remote|remotely|candidates|applicants|open to|join us|location:?)\\b[^.\\n]{0,40}\\b(anywhere|worldwide|globally|any country|all countries|around the world|across the globe)\\b(?! distributed)(?! (in|within) ((the|your) )?(country|" + C + "))|\\banywhere in the world\\b|\\bany country\\b|no location restriction|location[- ]independent|\\b(remote|remotely)[^\\p{L}\\p{N}.]{0,3}(global|worldwide|international|emea)\\b|\\b(global|globally|worldwide|emea)[- ,(]{1,3}remote\\b|\\bfully remote and global\\b|\\b(based|located|reside|live|candidates|applicants|remote|location:?)( \\w+){0,3} (in|within|across|from) (the )?emea\\b");
+    static final Pattern WORLD_TITLE = Pattern.compile("\\b(emea|worldwide|anywhere)\\b");
     static final Pattern LOC_BLOCK = Pattern.compile("\\b" + C + "(?![a-z])");
     // "Anywhere in India" dünya geneli değildir ("Anywhere in the World" öyledir)
     static final Pattern ANY_IN = Pattern.compile("\\banywhere (in|within) " + C + "(?![a-z])");
@@ -90,7 +94,7 @@ public class Elig {
         if (ANY_IN.matcher(locs).find()) return new int[]{BLOCKED};
         if (world) return new int[]{OK};
         if (locNamesPlace && !locNoRemote.isEmpty()) return new int[]{BLOCKED};
-        if (WORLD_P.matcher(desc).find() && !unknownPlace) return new int[]{OK};
+        if ((WORLD_DESC.matcher(desc).find() || WORLD_TITLE.matcher(title).find()) && !unknownPlace) return new int[]{OK};
         return new int[]{UNKNOWN};
     }
 

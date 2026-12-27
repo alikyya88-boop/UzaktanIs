@@ -57,7 +57,7 @@ HOUSEHOLD = re.compile(r"(?i)\b(bakıcı\w*|oyun abla\w*|dadı(sı|lar|lık)?|ev
 OWNER_HOME = re.compile(r"(?i)\b(home ?office|evden|uzaktan)( olarak)? çalış(maktayım|ıyorum|an bir (anne|baba)yım)\b")
 # açıkça "uzaktan değildir" diyenler ("uzaktan çalışma deneyimi şart değil" elenmez)
 NOT_REMOTE = re.compile(r"(?i)\b(uzaktan|evden|remote|home ?office)( çalışma)?( bir)?( iş| ilan| pozisyon)?( imk[aâ]nı)? ?(değil|yoktur|mümkün değil|uygun değil|mevcut değil)"
-                        r"|\bnot (a )?(fully )?remote\b(?!-)|\bno remote (work|option|position)s?\b(?! experience)|\bremote work(ing)? is not\b")
+                        r"|\bnot (a )?(fully )?remote\b(?!-)|\bno remote (work|option|position)s?\b(?! experience)|\bremote work(ing)? is not\b|\b(uzaktan|evden) çalışma\w* düşünm[üu]yor|\bremote: no\b")
 # haftanın belli günleri ofis
 OFFICE_DAYS = re.compile(r"(?i)\boffice\b[^.]{0,40}\b(\d|one|two|three|four) days?( per| a| each)? week|\b(\d|one|two|three|four) days?( per| a| each)? week[^.]{0,20}\b(in|at|from) (the|our) (\w+ )?office\b"
                          r"|haftada \d gün (ofis|uzaktan|evden|home ?office)|haftanın \d günü (ofis|uzaktan|evden|home ?office)"
@@ -210,7 +210,7 @@ def himalayas_search(params, default_loc, trhint):
                          x.get("applicationLink", ""), trhint=trhint))
         old_pages = old_pages + 1 if fresh == 0 else 0
         if old_pages >= 3: break
-    print(f"Himalayas {params}: {page} sayfa, {len(out)} ilan")
+    print(f"Himalayas {params}: {page} sayfa, {len(seen)} farklı kayıt, {len(out)} ilan, son sayfalar eski/tekrar: {old_pages}")
     return out
 
 def arbeitnow():
@@ -267,6 +267,8 @@ def rss(name, url, remote_only):
             # "API Engineer at Supabase": şirket ayrılmazsa aynı ilanın diğer sitedeki kopyasıyla eşleşmez (Sources.java ile aynı)
             title, comp = title.rsplit(" at ", 1)
         loc = f.get("region") or f.get("location") or f.get("country") or ""
+        # Bu site yalnızca yer şartı olmayan ilanları topluyor ama konum alanı boş geliyor
+        if not loc and name == "Real Work From Anywhere": loc = "Anywhere"
         desc = f.get("encoded") or f.get("description") or f.get("content") or f.get("summary") or ""
         if not remote_only and not looks_remote(" ".join([title, loc, f.get("category", "")])) and not any(
                 k in desc[:3000].lower() for k in ["fully remote", "100% remote", "remote position", "this is a remote", "remote-first"]):
@@ -688,8 +690,14 @@ MAX_DESC = 60000
 
 def entry(j, e, dk):
     return {"k": (j["id"] if j["id"].startswith(("jsearch:", "serp:")) else f"{j['s']}:{j['id']}"), "dk": dk, "s": j["s"],
-            "t": j["t"], "c": j["c"], "l": j["l"], "jt": j["jt"], "sal": j["sal"], "u": j["u"], "au": j["au"],
+            "t": j["t"], "c": j["c"], "l": short_loc(j["l"]), "jt": j["jt"], "sal": j["sal"], "u": j["u"], "au": j["au"],
             "d": (j["d"] or "")[:MAX_DESC], "ts": j["ts"], "e": e}
+
+def short_loc(loc):
+    """Himalayas bazı ilanlarda 195 ülkeyi tek tek yazıyor; telefonda ekranı kaplamasın."""
+    a = [x.strip() for x in (loc or "").split(",") if x.strip()]
+    if len(a) <= 8 or not re.search(r"(?i)turkey|t[üu]rkiye", loc): return loc
+    return f"Türkiye ve {len(a) - 1} ülke daha"
 
 def merge(old, new):
     """Aynı ilanın iki kopyası: Türkiye bilgisi güçlü olan kazanır (konumu ve linkiyle);

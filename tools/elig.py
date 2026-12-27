@@ -12,6 +12,10 @@ C = (r"(?:the )?(?:u\.s\.a?\.?|usa|us|united states?(?: of america)?|america|nor
 E = r"(?![a-z])"
 TURKEY = re.compile(r"\b(turkey|türkiye|turkiye|istanbul|ankara|izmir|turkish)\b")
 WORLD = re.compile(r"(worldwide|anywhere|global(ly)?\b|work from anywhere|any country|no location restriction|location[- ]independent|all countries|international|\bemea\b)")
+# Metindeki çıplak "global/international/worldwide" çoğu zaman şirketi anlatır ("global leader", "customers worldwide");
+# konum boşken ilanı dünya geneli saymak için işe alım/çalışma yeri sözü gerekir ("work from anywhere", "we hire globally", "remote (global)").
+WORLD_DESC = re.compile(r"\b(work|working|works|live|based|located|hire|hires|hiring|remote|remotely|candidates|applicants|open to|join us|location:?)\b[^.\n]{0,40}\b(anywhere|worldwide|globally|any country|all countries|around the world|across the globe)\b(?! distributed)(?! (in|within) ((the|your) )?(country|" + C + r"))|\banywhere in the world\b|\bany country\b|no location restriction|location[- ]independent|\b(remote|remotely)[^\w.]{0,3}(global|worldwide|international|emea)\b|\b(global|globally|worldwide|emea)[- ,(]{1,3}remote\b|\bfully remote and global\b|\b(based|located|reside|live|candidates|applicants|remote|location:?)( \w+){0,3} (in|within|across|from) (the )?emea\b")
+WORLD_TITLE = re.compile(r"\b(emea|worldwide|anywhere)\b")
 LOCB = re.compile(r"\b" + C + E)
 # "Anywhere in India" dünya geneli değildir ("Anywhere in the World" öyledir)
 ANY_IN = re.compile(r"\banywhere (in|within) " + C + E)
@@ -58,5 +62,5 @@ def classify(loc, desc_html, title=""):
     if ANY_IN.search(locs): return 3
     if world: return 1
     if named and lnr: return 3
-    if WORLD.search(desc) and not unknown_place: return 1
+    if (WORLD_DESC.search(desc) or WORLD_TITLE.search(title)) and not unknown_place: return 1
     return 0
