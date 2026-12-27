@@ -51,14 +51,17 @@ public class MainActivity extends Activity implements Engine.Listener {
 
         LinearLayout head = Ui.row(c);
         TextView title = Ui.text(c, "Uzaktan İş", 24, Ui.TEXT, true);
+        title.setSingleLine(true);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         Button set = Ui.button(c, "⚙", Ui.CARD);
         set.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        narrow(set);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
         slp.rightMargin = Ui.dp(c, 6);
         head.addView(set, slp);
         Button more = Ui.button(c, "🌐", Ui.CARD);
         more.setOnClickListener(v -> otherSites());
+        narrow(more);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
         mlp.rightMargin = Ui.dp(c, 6);
         head.addView(more, mlp);
@@ -136,6 +139,12 @@ public class MainActivity extends Activity implements Engine.Listener {
     protected void onDestroy() {
         if (Engine.listener == this) Engine.listener = null;
         super.onDestroy();
+    }
+
+    /** Android düğmelere en az 88dp genişlik veriyor; dar ekranda başlık üç satıra bölünüyordu. */
+    static void narrow(Button b) {
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
     }
 
     /** Arama kutusu + yalnızca Türkiye sekmesinde görünen "Türkiye'ye özel" düğmesi. */
