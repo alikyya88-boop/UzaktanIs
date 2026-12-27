@@ -5,6 +5,7 @@ import org.junit.*; import org.junit.runner.RunWith; import org.robolectric.*; i
 public class ShotTest {
  void shot(Activity a,String n) throws Exception { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); View v=a.getWindow().getDecorView(); int w=720,h=1480;
   v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY)); v.layout(0,0,w,h);
+  ViewGroup q=(ViewGroup)a.findViewById(android.R.id.content); if(q.getChildAt(0) instanceof android.widget.ScrollView){System.out.println("scroll "+q.getChildAt(0).getScrollY()); q.getChildAt(0).scrollTo(0,0);}
   Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888); v.draw(new Canvas(b)); try(FileOutputStream o=new FileOutputStream("/tmp/shots/"+n+".jpg")){b.compress(Bitmap.CompressFormat.JPEG,75,o);} }
  @Test public void run() throws Exception {
   android.content.Context c=RuntimeEnvironment.getApplication(); long now=System.currentTimeMillis();
