@@ -1,0 +1,28 @@
+name: Ekran denemesi
+on: { push: { branches: [claude/project-thread-igbxpd] } }
+permissions: { contents: read }
+jobs:
+  ekran:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: git fetch -q origin data && git show FETCH_HEAD:jobs.json > /tmp/jobs.json && mkdir -p /tmp/shots
+      - run: gradle testDebugUnitTest --no-daemon
+      - if: always()
+        run: for f in /tmp/shots/*.jpg; do echo "@@$(basename $f)"; base64 -w 4000 $f; done; echo "@@end"
+      - name: RemoteJobs.org denemesi
+        if: always()
+        run: |
+          pip install -q certifi 2>/dev/null || true
+          cd /tmp && cp -r $GITHUB_WORKSPACE/tools t && cat > p.py <<'P'
+          import sys,collections; sys.argv=['x','/tmp']; sys.path.insert(0,'/tmp/t')
+          import cloud_scan as c
+          a=c.remotejobs_org(); print('RJ',len(a),collections.Counter(j['tr'] for j in a),collections.Counter(c.classify(j['l'],j['d'],j['t']) for j in a))
+          print('RJ',collections.Counter(j['l'][:60] for j in a).most_common(40))
+          for j in a[::max(1,len(a)//40)]: print('RJ',c.classify(j['l'],j['d'],j['t']),j['tr'],'|',j['c'],'|',j['t'][:60],'|',j['l'][:60])
+          P
+          python3 p.py
