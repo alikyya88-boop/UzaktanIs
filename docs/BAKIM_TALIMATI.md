@@ -1,6 +1,7 @@
 Haftalık bakım görevi: "Uzaktan İş" Android uygulaması ve bulut tarayıcısı. Kullanıcıya TÜRKÇE, kısa ve sade yaz (teknik ayrıntıya boğma; kullanıcı yoğun teknik analizlerde "anlamadım" diyor). Zayıf noktaları ve riskleri sorulmadan söyle. Kullanıcı ücretsiz kalmak istiyor.
 
 ## Önce oku
+Hata düzeltme ve yayın kuralları: docs/UYGULAMA_DENETIM_KURALLARI.md (bu talimatla çelişirse bu talimat geçerli).
 Repo: alikyya88-boop/UzaktanIs (public). İşe başlarken add_repo ile push erişimiyle ekle ve klonla. Önce docs/PROJE_OZETI.md (sistemin tamamı) ve docs/HAFTALIK.md'yi oku (geçmiş bulgular, önerilen/reddedilen fikirler, "Gelecek hafta kontrol et" listesi). HAFTALIK.md'de "tekrar önerme" denen fikri bir daha önerme.
 
 ## Sistem (kısa)
