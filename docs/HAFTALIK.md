@@ -205,5 +205,11 @@ Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve
 
 ## 31.12.2026 — Sanal telefon testi eklendi
 - Çökme yok (6 durum). Ulaşılan ekranlar: ana ekran ve Ayarlar. İlan ayrıntısı ekranı DENENMEDİ. İlk denemede uygulama açılmadı görünüyordu; bekleme eklenince açıldı (sebep kesinleşmedi, büyük olasılıkla yavaş sanal telefon).
-- Bulgu (düzeltilmedi, kullanıcı kararı): internet yokken "Şu an Türkiye'yi açıkça yazan yeni ilan yok" yazıyor; internet olmadığı söylenmiyor.
-- Bulgu (küçük, düzeltilmedi): %200 yazı boyunda başlık "Uzaktar" diye kesiliyor, "Türkiye" ve "Başvuru" sekmeleri harften bölünüyor.
+- Bulgu (v3.10'da düzeltildi): internet yokken "Şu an Türkiye'yi açıkça yazan yeni ilan yok" yazıyor; internet olmadığı söylenmiyor.
+- Bulgu (küçük, v3.10'da düzeltildi): %200 yazı boyunda başlık "Uzaktar" diye kesiliyor, "Türkiye" ve "Başvuru" sekmeleri harften bölünüyor.
+
+## 31.12.2026 — v3.10 (versionCode 31), kullanıcı onayıyla
+- İnternet yokken durum satırı ve boş liste bunu açıkça söylüyor (Engine.noNet, isOffline).
+- Aynı yerde bulunan hata: internetsiz deneme "son yenileme" sayılıyordu; internet gelince uygulama 3 saat kendiliğinden yenilemiyordu. Artık başarısız deneme sayılmıyor (lastRefresh ve lastAts yazılmaz).
+- Üst satır ve sekme yazıları telefonun yazı boyuyla en çok 1,3 kat büyüyor (Ui.capSize); ilan yazıları tam büyür.
+- Yayından önce sanal telefonda 6 durumda denendi, çökme yok.

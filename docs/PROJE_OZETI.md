@@ -2,7 +2,7 @@
 
 ## Sistem
 - **Repo:** github.com/alikyya88-boop/UzaktanIs (herkese açık)
-- **Uygulama:** Java Android, sürüm **3.9** (build-35). APK: GitHub Releases → build-N.
+- **Uygulama:** Java Android, sürüm **3.10** (build-36). APK: GitHub Releases → build-N.
 - **Bulut tarama:** GitHub Actions, 6 saatte bir (`tools/cloud_scan.py`, `tools/elig.py`, `.github/workflows/cloud.yml`). Sonuç `data` dalına yazılır (jobs.json, REPORT.md, report.json, state.json). Telefon jobs.json'u indirir.
 - **Kaynak listesi:** `sources.json` (RSS + şirket kariyer sayfaları + `seed_companies` şirket listesi). Yeni APK gerekmeden düzenlenebilir.
 - **Bakım:** claude.ai projesindeki görev her pazar ve perşembe 11:37'de (İstanbul) `docs/BAKIM_TALIMATI.md` talimatını uygular. Notlar ve **açık işler listesi** `docs/HAFTALIK.md` dosyasında.
