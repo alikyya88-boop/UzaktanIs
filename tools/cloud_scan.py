@@ -67,8 +67,11 @@ PERK = re.compile(r"(?i)(home office|remote work(ing)?|work from home) (allowanc
                   r"|(opportunity|flexibility|option|possibility) to work remotely|unless approved for [^.]{0,20}remote work|uzaktan çalışma (kiti|desteği|ekipmanı)"
                   r"|\bat [\w ]{1,30} or (from )?home office|möglichkeit zum mobilen arbeiten[^.]{0,30}home office")
 # "uzaktan destek", "uzaktan izleme", "remote support": işin konusu, çalışma şekli değil
-REMOTE_TASK = re.compile(r"(?i)\buzaktan (destek|iletişim\w*|izleme\w*|erişim\w*|bağlantı\w*|müdahale\w*|yardım|kontrol|kumanda)\b"
+REMOTE_TASK = re.compile(r"(?i)\buzaktan (destek|denetim\w*|eğitim\w*|iletişim\w*|izleme\w*|erişim\w*|bağlantı\w*|müdahale\w*|yardım|kontrol|kumanda)\b"
                          r"|\bremote (support|monitoring|access|control|assistance|sensing|desktop|diagnostics?|troubleshooting)\b")
+# yarı ofis/saha, yarı uzaktan
+MIXED = re.compile(r"(?i)\b(remote|uzaktan)( çalışma)? ?(\+|ve|/) ?(saha|ofis)\b|\b(saha|ofis) ?(\+|ve|/) ?(remote|uzaktan)\b"
+                   r"|\b(cumartesi|cuma|pazartesi|salı|çarşamba|perşembe)(leri|ları)?:? (günü )?(uzaktan|remote|home ?office)\b|\b(tasks|work|working) both on-?site and remotely\b")
 REMOTE_ANY = re.compile(r"(?i)remote|anywhere|uzaktan|evden|home[- ]?(office|based)|work from home|wfh|mobil(es|em)? arbeiten")
 def flat(s): return " ".join((s or "").split())
 def only_remote_task(title, text):
@@ -78,7 +81,7 @@ def only_remote_task(title, text):
 def not_remote(title, text):
     if only_remote_task(title, text): return True
     if HOUSEHOLD.search(title or "") and not re.search(r"(?i)\b(remote|uzaktan)\b", title): return True
-    return any(p.search(flat(text)) for p in (OWNER_HOME, NOT_REMOTE))
+    return any(p.search(flat(text)) for p in (OWNER_HOME, NOT_REMOTE, MIXED))
 def strict_remote(title, loc, text):
     t = f"{title} {loc}"
     # Jooble aranan kelimeyi <b> içine alıyor, "remote  position" gibi çift boşluk kalıyor; birleştirilmezse gerçek uzaktan ilan kaçıyor
@@ -184,7 +187,7 @@ def himalayas_world():
     return himalayas_search("worldwide=true", "Worldwide", False)
 def himalayas_search(params, default_loc, trhint):
     """Himalayas arama API'si (himalayas.app/api): son 15 günün ilanları."""
-    out, seen, old_pages = [], set(), 0
+    out, seen, repeat = [], set(), 0
     for page in range(1, 151):
         u = f"https://himalayas.app/jobs/api/search?{params}&sort=recent&page={page}"
         o = None
@@ -196,21 +199,22 @@ def himalayas_search(params, default_loc, trhint):
                 raise
         a = o.get("jobs") or []
         if not a: break
-        fresh = 0
+        before = len(seen)
         for x in a:
             g = x.get("guid")
             if not g or g in seen: continue
             seen.add(g)
             ts = ep(x.get("pubDate"))
             if ts < CUT: continue
-            fresh += 1
             loc = ", ".join(x.get("locationRestrictions") or []) or default_loc
             out.append(J("himalayas", g, x.get("title"), x.get("companyName"), loc, x.get("employmentType"),
                          sal(x.get("minSalary"), x.get("maxSalary"), x.get("currency"), x.get("salaryPeriod")), g, x.get("description"), ts,
                          x.get("applicationLink", ""), trhint=trhint))
-        old_pages = old_pages + 1 if fresh == 0 else 0
-        if old_pages >= 3: break
-    print(f"Himalayas {params}: {page} sayfa, {len(seen)} farklı kayıt, {len(out)} ilan, son sayfalar eski/tekrar: {old_pages}")
+        # Sonuçlar tam tarih sıralı değil: arada sayfalarca eski ilan geliyor. Orada durmak listenin üçte ikisini kaybettiriyordu;
+        # yalnızca sayfa boşsa ya da hep aynı ilanlar dönüyorsa dur.
+        repeat = repeat + 1 if len(seen) == before else 0
+        if repeat >= 3: break
+    print(f"Himalayas {params}: {page} sayfa, {len(seen)} farklı kayıt, {len(out)} ilan")
     return out
 
 def remotejobs_org():

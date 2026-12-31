@@ -229,6 +229,8 @@ public class DetailActivity extends Activity {
     }
 
     void addLink(LinearLayout col, String text, int color, String url) {
+        // İlan verisi dışarıdan geliyor: yalnızca web adresi açılır
+        if (!Util.isWeb(url)) return;
         Button b = Ui.button(this, text, color);
         b.setOnClickListener(v -> {
             try {

@@ -130,6 +130,10 @@ public class Util {
         }
     }
 
+    public static boolean isWeb(String url) {
+        return url != null && url.matches("(?i)https?://.+");
+    }
+
     public static String sourceName(String src) {
         if (src == null) return "";
         switch (src) {

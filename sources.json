@@ -82,11 +82,6 @@
    "remoteOnly": false
   },
   {
-   "name": "FOSS Jobs",
-   "url": "https://www.fossjobs.net/rss/all/",
-   "remoteOnly": false
-  },
-  {
    "name": "HasJob",
    "url": "https://hasjob.co/feed",
    "remoteOnly": false
