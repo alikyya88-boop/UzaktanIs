@@ -50,6 +50,12 @@ public class Ui {
         return t;
     }
 
+    /** Dar yerlerdeki yazı (üst satır, sekmeler): telefonun yazı boyuyla en çok 1,3 kat büyür, kelimeler bölünmesin. */
+    public static void capSize(TextView t, float sp) {
+        float scale = Math.min(t.getResources().getConfiguration().fontScale, 1.3f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, sp * scale);
+    }
+
     public static GradientDrawable round(int color, float radiusPx) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);

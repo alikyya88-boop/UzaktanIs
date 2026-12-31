@@ -6,6 +6,8 @@ on:
     types: [ completed ]
     branches: [ main ]
   workflow_dispatch:
+  push:
+    branches: [ telefon-testi ]
 permissions:
   contents: read
 jobs:
@@ -15,10 +17,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Son sürümü indir
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern 'UzaktanIs.apk' --output uygulama.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk uygulama.apk
       - name: Sanal telefon için hızlandırmayı aç
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

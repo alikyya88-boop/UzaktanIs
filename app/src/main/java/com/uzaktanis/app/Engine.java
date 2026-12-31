@@ -26,6 +26,9 @@ public class Engine {
     public static final AtomicBoolean refreshing = new AtomicBoolean(false);
     private static final AtomicBoolean translating = new AtomicBoolean(false);
 
+    /** Son yenileme internet olmadığı için yapılamadı mı? */
+    public static volatile boolean noNet;
+
     static void post(String m, boolean reload, boolean done) {
         Listener l = listener;
         if (l != null) l.status(m, reload, done);
@@ -58,7 +61,7 @@ public class Engine {
             }
             refreshing.set(false);
             post(msg, true, true);
-            translateTitles(app);
+            if (!noNet) translateTitles(app);
         });
         return true;
     }
@@ -124,6 +127,9 @@ public class Engine {
     private static String runRefresh(Context app) throws Exception {
         SharedPreferences p = prefs(app);
         long now = System.currentTimeMillis();
+        // İnternet yoksa "lastRefresh" yazılmaz: uygulama bir sonraki açılışta kendiliğinden yeniden dener
+        noNet = isOffline(app);
+        if (noNet) return NO_NET_MSG;
         try {
             String m = runCloud(app);
             if (m != null) return m;
@@ -185,7 +191,6 @@ public class Engine {
                     srcs.add(new Src("@" + slug, call));
                 }
             }
-            p.edit().putLong("lastAts", now).apply();
         }
 
         post("İlanlar " + (srcs.size() - companies) + " siteden ve " + companies + " şirket kariyer sayfasından toplanıyor…", false, false);
@@ -213,6 +218,11 @@ public class Engine {
             if (i % 10 == 9) post("Taranıyor: " + (i + 1) + "/" + srcs.size() + " kaynak · " + all.size() + " güncel ilan bulundu", false, false);
         }
         pool.shutdownNow();
+        if (okSites + okCompanies == 0) { // bağlantı görünüyor ama hiçbir yere ulaşılamıyor
+            noNet = true;
+            return NO_NET_MSG;
+        }
+        if (okCompanies > 0) p.edit().putLong("lastAts", now).apply();
 
         Db db = Db.get(app);
         int removed = db.cleanup();
@@ -303,6 +313,17 @@ public class Engine {
         }
         post("Hazır · " + done + " ilan çevrildi ve konum şartı kontrol edildi", true, false);
         return done;
+    }
+
+    static final String NO_NET_MSG = "📡 İnternet bağlantısı yok · kayıtlı ilanlar gösteriliyor";
+
+    static boolean isOffline(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            return cm != null && cm.getActiveNetwork() == null;
+        } catch (Exception e) {
+            return false; // emin değilse taramayı denesin
+        }
     }
 
     static boolean isMetered(Context c) {

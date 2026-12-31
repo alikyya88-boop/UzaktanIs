@@ -52,20 +52,24 @@ public class MainActivity extends Activity implements Engine.Listener {
         LinearLayout head = Ui.row(c);
         TextView title = Ui.text(c, "Uzaktan İş", 24, Ui.TEXT, true);
         title.setSingleLine(true);
+        Ui.capSize(title, 24);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         Button set = Ui.button(c, "⚙", Ui.CARD);
         set.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         narrow(set);
+        Ui.capSize(set, 16);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
         slp.rightMargin = Ui.dp(c, 6);
         head.addView(set, slp);
         Button more = Ui.button(c, "🌐", Ui.CARD);
         more.setOnClickListener(v -> otherSites());
         narrow(more);
+        Ui.capSize(more, 16);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
         mlp.rightMargin = Ui.dp(c, 6);
         head.addView(more, mlp);
         refreshBtn = Ui.button(c, "⟳ Yenile", Ui.ACCENT);
+        Ui.capSize(refreshBtn, 16);
         refreshBtn.setOnClickListener(v -> startRefresh());
         head.addView(refreshBtn);
         root.addView(head);
@@ -77,7 +81,7 @@ public class MainActivity extends Activity implements Engine.Listener {
         for (int i = 0; i < TABS; i++) {
             final int idx = i;
             Button t = Ui.button(c, TAB_NAME[i], Ui.CARD);
-            t.setTextSize(11);
+            Ui.capSize(t, 11);
             t.setPadding(Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6));
             t.setOnClickListener(v -> { tab = idx; reload(); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -276,6 +280,10 @@ public class MainActivity extends Activity implements Engine.Listener {
     }
 
     void setEmptyText() {
+        if (Db.isNewTab(TAB_STATUS[tab]) && !Engine.refreshing.get() && Engine.noNet) {
+            empty.setText("📡 İlanlar alınamadı: internet bağlantısı yok.\nBağlanınca ⟳ Yenile'ye bas.");
+            return;
+        }
         switch (TAB_STATUS[tab]) {
             case Db.NEW_TR:
                 empty.setText(Engine.refreshing.get() ? "İlanlar toplanıyor…"
