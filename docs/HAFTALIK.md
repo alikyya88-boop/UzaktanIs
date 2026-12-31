@@ -202,3 +202,8 @@ Kontrol edilecekler:
 9. Kullanıcı 3.9'u (build-35) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
 
 Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma; dil etiketi/süzgeci (31.12); "Bu şirketi gizle" düğmesi (31.12, "şimdilik" istemedi: kendisi sormadıkça açma).
+
+## 31.12.2026 — Sanal telefon testi eklendi
+- Çökme yok (6 durum). Ulaşılan ekranlar: ana ekran ve Ayarlar. İlan ayrıntısı ekranı DENENMEDİ. İlk denemede uygulama açılmadı görünüyordu; bekleme eklenince açıldı (sebep kesinleşmedi, büyük olasılıkla yavaş sanal telefon).
+- Bulgu (düzeltilmedi, kullanıcı kararı): internet yokken "Şu an Türkiye'yi açıkça yazan yeni ilan yok" yazıyor; internet olmadığı söylenmiyor.
+- Bulgu (küçük, düzeltilmedi): %200 yazı boyunda başlık "Uzaktar" diye kesiliyor, "Türkiye" ve "Başvuru" sekmeleri harften bölünüyor.
