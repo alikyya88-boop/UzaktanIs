@@ -178,7 +178,7 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - `tools/test_scan.py`: iki hatanın geri gelmesini yakalayan test (düzeltmeden önce kalıyor, sonra geçiyor). cloud_scan.py değişince çalıştır
 - Gizli anahtar taraması: repoda açık API anahtarı bulunmadı
 
-### Sunulan fikirler (cevap bekleniyor)
+### Sunulan fikirler (31.12 kullanıcı istemedi: 1 yapılmayacak, 2 "şimdilik" eklenmeyecek)
 1. **Dil etiketi ve süzgeci:** Almanca, Fransızca, Hollandaca gibi dil isteyen ilanlarda kartta "🗣 Almanca gerekli" yazsın, istenirse gizlensin. Bugün 370 🇹🇷 ilanın 48'inin yalnızca başlığında başka dil adı geçiyordu. Orta
 2. **"Bu şirketi gizle":** ilan ekranında tek dokunuşla o şirketin bütün ilanları gizlensin, Ayarlar'dan geri alınsın. Canonical 53, Mercor 37 🇹🇷 ilanla listeyi dolduruyor. Kolay-orta
 
@@ -201,4 +201,4 @@ Kontrol edilecekler:
 8. Jobgether, şirket adını gizleyerek yeniden yayınladığı ilanlar yüzünden ara sıra aynı iş iki kez görünebilir (bilinen sınır, çözüm yok).
 9. Kullanıcı 3.9'u (build-35) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
 
-Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma.
+Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma; dil etiketi/süzgeci (31.12); "Bu şirketi gizle" düğmesi (31.12, "şimdilik" istemedi: kendisi sormadıkça açma).
