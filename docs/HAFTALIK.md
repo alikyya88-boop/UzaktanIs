@@ -163,6 +163,30 @@ Her hafta otomatik bakım görevi buraya bulguları, sayıları, düzeltmeleri v
 - Yeni 🌍 kuralı gerçek dünya geneli ilan kaçırıyor mu ("Belirsiz" sütunu); Invisible Technologies 106 ilanla 🌍'nın dörtte biri
 - İşverenin yanlışlıkla "uzaktan" işaretlediği işler var (temizlik, özel güvenlik; 3 ilan); çoğalırsa kural eklenebilir
 
+## 2026-12-31 (perşembe bakımı)
+
+### Sayılar (düzeltme sonrası tarama, 08:44 UTC)
+- 🇹🇷 **595** (27.12: 603; bugün düzeltmeden önce 370) · 🌍 **368** (27.12: 450; düzeltmeden önce 278) · aday 9 · tekrar ayıklanan 116
+- 🇹🇷 kaynakları: Himalayas 381 · LinkedIn 125 · Jooble 34 · Indeed 27 · RemoteJobs.org 7 · Jobgether/Lever 6 · Jobicy 4
+- JSearch bu ay 129/190; ek istek harcanmadı (bu hafta 0/8). 27.12'den beri 16 zamanlı taramanın hepsi başarılı
+
+### Bulunan ve düzeltilenler
+- **Himalayas taraması yarıda duruyordu (27.12'deki "14 sayfa / 85 sayfa" sorusunun cevabı):** sonuçlar tam tarih sıralı değil; kod üst üste 3 eski sayfa görünce duruyordu. Sayı bir taramadan diğerine 601 ↔ 340 oynuyordu. Artık liste bitene kadar okunuyor (🇹🇷 79 sayfa/391 ilan, 🌍 51 sayfa/262 ilan). 🌍'nın 27.12'ye göre kalan düşüşü Himalayas'ta ilanların 15 günü doldurmasından (Invisible Technologies 106 → 42)
+- Yarı ofis/saha işi 6 ilan elendi ("saha ve uzaktan", "Cumartesi: Uzaktan", "uzaktan denetim/eğitim" sözü işin konusu)
+- FOSS Jobs 5 taramadır cevap vermiyordu → çıkarıldı, uyarı #9 kapatıldı. Recruitee sayfaları bir kez 503 verdi, sonraki taramada düzeldi
+- Uygulama **v3.9 (build-35)**, imza doğrulandı: yalnızca http/https bağlantı açılıyor (denetim kuralı 10), FOSS Jobs yedek listeden de çıktı. Telefonda denenmedi; geri alma: build-34
+- `tools/test_scan.py`: iki hatanın geri gelmesini yakalayan test (düzeltmeden önce kalıyor, sonra geçiyor). cloud_scan.py değişince çalıştır
+- Gizli anahtar taraması: repoda açık API anahtarı bulunmadı
+
+### Sunulan fikirler (cevap bekleniyor)
+1. **Dil etiketi ve süzgeci:** Almanca, Fransızca, Hollandaca gibi dil isteyen ilanlarda kartta "🗣 Almanca gerekli" yazsın, istenirse gizlensin. Bugün 370 🇹🇷 ilanın 48'inin yalnızca başlığında başka dil adı geçiyordu. Orta
+2. **"Bu şirketi gizle":** ilan ekranında tek dokunuşla o şirketin bütün ilanları gizlensin, Ayarlar'dan geri alınsın. Canonical 53, Mercor 37 🇹🇷 ilanla listeyi dolduruyor. Kolay-orta
+
+### Sonraki bakımda kontrol et
+- 🇹🇷 sayısı artık taramadan taramaya oynamıyor mu (~600)
+- Ocak'ta JSearch sayacı sıfırlandı mı
+- RemoteJobs.org: tek başına 7 🇹🇷 + 6 🌍 getiriyor, kalsın
+
 ## AÇIK İŞLER LİSTESİ (22.12.2026 itibarıyla — bakım sohbeti kapatıldı, her şey buraya devredildi)
 Bakım: Eski zamanlanmış görev KAPALI; send_later hatırlatması İPTAL. Projedeki görev her pazar ve perşembe 11:37'de çalışır (docs/BAKIM_TALIMATI.md). İlk çalışma 24.12.2026'da yapıldı.
 
@@ -175,6 +199,6 @@ Kontrol edilecekler:
 6. Jooble sıkı filtresi: "... - Turkey" başlıklı, muhtemelen uzaktan ama metinde açıkça yazmayan ilanlar eleniyor. Kayıp çoksa filtreyi gevşetmeyi değerlendir.
 7. (BİTTİ 24.12) Ayarlar ekranında sürüm numarası var (v3.6).
 8. Jobgether, şirket adını gizleyerek yeniden yayınladığı ilanlar yüzünden ara sıra aynı iş iki kez görünebilir (bilinen sınır, çözüm yok).
-9. Kullanıcı 3.8'i (build-34) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
+9. Kullanıcı 3.9'u (build-35) kurdu mu bilinmiyor; kurunca sürüm ⚙ Ayarlar ekranının altında yazar.
 
 Reddedilen / tekrar önerme: yeni ilan bildirimi; başvuru takibi aşamaları ve hatırlatma.
