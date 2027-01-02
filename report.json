@@ -1,0 +1,2763 @@
+{
+ "generated": 1798895058955,
+ "sources": {
+  "recruitee:jeeves (keşif)": {
+   "err": "HTTP Error 503: Service Unavailable"
+  },
+  "recruitee:natuvion (keşif)": {
+   "err": "HTTP Error 503: Service Unavailable"
+  },
+  "recruitee:auditdata (keşif)": {
+   "err": "HTTP Error 503: Service Unavailable"
+  },
+  "recruitee:tbibank (keşif)": {
+   "err": "HTTP Error 503: Service Unavailable"
+  },
+  "lever:zoox": {
+   "err": "The read operation timed out"
+  },
+  "lever:tsmg (keşif)": {
+   "err": "The read operation timed out"
+  },
+  "JSearch": {
+   "skip": "bugün çalıştı (günde 1 kez)",
+   "saklanan": 163,
+   "used_this_month": 12,
+   "raw": 163,
+   "intern": 2,
+   "tr": 161,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "SerpApi (Google Jobs)": {
+   "skip": "kapalı: Google Jobs Türkiye ilanlarını vermiyor (test edildi)",
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "Remotive": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "We Work Remotely": {
+   "raw": 50,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 20,
+   "unknown": 0,
+   "blocked": 30
+  },
+  "Working Nomads": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "RSS: NoDesk": {
+   "raw": 10,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 8,
+   "blocked": 1
+  },
+  "RSS: Real Work From Anywhere": {
+   "raw": 26,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 25,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "RemoteOK": {
+   "raw": 100,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 5,
+   "unknown": 7,
+   "blocked": 88
+  },
+  "RSS: Pangian": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "RemoteJobs.org": {
+   "raw": 29,
+   "intern": 0,
+   "tr": 6,
+   "candidate": 0,
+   "ok": 10,
+   "unknown": 11,
+   "blocked": 2
+  },
+  "RSS: I Love Remote": {
+   "raw": 84,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 83,
+   "blocked": 1
+  },
+  "RSS: Crypto Jobs List": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "RSS: Remotive RSS": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "Arbeitnow": {
+   "raw": 115,
+   "intern": 5,
+   "tr": 0,
+   "candidate": 1,
+   "ok": 8,
+   "unknown": 52,
+   "blocked": 50
+  },
+  "RSS: Authentic Jobs": {
+   "raw": 23,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 23,
+   "blocked": 0
+  },
+  "RSS: Virtual Vocations": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "RSS: Python.org": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "RSS: Jobspresso": {
+   "raw": 20,
+   "intern": 1,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 17,
+   "blocked": 1
+  },
+  "RSS: WWR Satış-Pazarlama": {
+   "raw": 56,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 5,
+   "unknown": 0,
+   "blocked": 51
+  },
+  "RSS: WWR Müşteri Destek": {
+   "raw": 29,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 3,
+   "unknown": 0,
+   "blocked": 26
+  },
+  "RSS: Dribbble": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 2,
+   "blocked": 1
+  },
+  "RSS: Smashing Jobs": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:acquia": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "RSS: WordPress Jobs": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "RSS: Golang Projects": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:affirm": {
+   "raw": 11,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 11
+  },
+  "greenhouse:aha": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "RSS: HasJob": {
+   "raw": 17,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 3,
+   "unknown": 0,
+   "blocked": 14
+  },
+  "greenhouse:airtable": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:betterment": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:axios": {
+   "raw": 6,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 5,
+   "blocked": 1
+  },
+  "greenhouse:asana": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "greenhouse:bitwarden": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:brex": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:calendly": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:carta": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:canonical": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:circleci": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:chainguard": {
+   "raw": 6,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 6
+  },
+  "greenhouse:chime": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:consensys": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:cockroachlabs": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:coinbase": {
+   "raw": 6,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 6
+  },
+  "greenhouse:contentful": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:customerio": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "greenhouse:cloudflare": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:databricks": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:discord": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:doximity": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:datadog": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "greenhouse:dropbox": {
+   "raw": 7,
+   "intern": 1,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 6
+  },
+  "greenhouse:fingerprint": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:duolingo": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:figma": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:elastic": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:fastly": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:fleetio": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:gemini": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:fivetran": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:gitlab": {
+   "raw": 37,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 4,
+   "unknown": 0,
+   "blocked": 33
+  },
+  "greenhouse:honeycomb": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "RSS: Vue Jobs": {
+   "raw": 8,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 7,
+   "blocked": 1
+  },
+  "greenhouse:gusto": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:grafanalabs": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "greenhouse:hubspotjobs": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:ifit": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:hudl": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:jetbrains": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:instacart": {
+   "raw": 7,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 7
+  },
+  "greenhouse:intercom": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:khanacademy": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:modernhealth": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:netlify": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 1,
+   "blocked": 0
+  },
+  "greenhouse:mozilla": {
+   "raw": 9,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 9
+  },
+  "greenhouse:n26": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:newrelic": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:mongodb": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:planetscale": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "greenhouse:pagerduty": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:okta": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "greenhouse:remotecom": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:pinterest": {
+   "raw": 6,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 6
+  },
+  "greenhouse:reddit": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "greenhouse:squarespace": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:sofi": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:samsara": {
+   "raw": 7,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 7
+  },
+  "greenhouse:robinhood": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "greenhouse:stripe": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "greenhouse:typeform": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:tailscale": {
+   "raw": 11,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 11
+  },
+  "greenhouse:webflow": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:twilio": {
+   "raw": 11,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 11
+  },
+  "greenhouse:wise": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:vercel": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:wikimedia": {
+   "raw": 4,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 4,
+   "blocked": 0
+  },
+  "greenhouse:yugabyte": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:zupinnovation": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:ziprecruiter": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:appen-2": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:15five": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:britecore": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:binance": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:findem": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:kinsta": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "Jobicy": {
+   "raw": 1740,
+   "intern": 13,
+   "tr": 5,
+   "candidate": 0,
+   "ok": 26,
+   "unknown": 0,
+   "blocked": 1696
+  },
+  "lever:jobgether": {
+   "raw": 1016,
+   "intern": 0,
+   "tr": 3,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1013
+  },
+  "lever:myollie": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:olo": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:sonatype": {
+   "raw": 4,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 4
+  },
+  "lever:spotify": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:palantir": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:charitywater": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "Jooble": {
+   "raw": 100,
+   "intern": 2,
+   "tr": 52,
+   "candidate": 13,
+   "ok": 2,
+   "unknown": 43,
+   "blocked": 1
+  },
+  "lever:whoop": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:1password": {
+   "raw": 8,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 8
+  },
+  "ashby:ad-hoc": {
+   "raw": 7,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 7,
+   "blocked": 0
+  },
+  "Hacker News": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:airbyte": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:teamsnap": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 1,
+   "blocked": 0
+  },
+  "ashby:airgarage": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:astronomer": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:alan": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "ashby:checkly": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:caremessage": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:clerk": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:clickup": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:cloudbees": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "ashby:cohere": {
+   "raw": 8,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 8
+  },
+  "ashby:deepgram": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:docker": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:elevenlabs": {
+   "raw": 6,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 6
+  },
+  "ashby:glitch": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:doit": {
+   "raw": 795,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 0,
+   "blocked": 794
+  },
+  "ashby:headway": {
+   "raw": 7,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 7,
+   "blocked": 0
+  },
+  "ashby:helpscout": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:kindred": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:instructure": {
+   "raw": 5,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 5
+  },
+  "ashby:hopper": {
+   "raw": 15,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 15
+  },
+  "lever:outreach": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:kraken.com": {
+   "raw": 8,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 8
+  },
+  "ashby:linear": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:langchain": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:litmus": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:luxor": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:livekit": {
+   "raw": 4,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 4
+  },
+  "ashby:mercury": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:mapbox": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:neon": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:meridianlink": {
+   "raw": 10,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 10
+  },
+  "ashby:nerdwallet": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "ashby:openrouter": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:payscale": {
+   "raw": 5,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 5
+  },
+  "ashby:notion": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:percona": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:openai": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "ashby:pleo": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "lever:veeva": {
+   "raw": 15,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 15
+  },
+  "lever:anomali": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:posthog": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 2,
+   "blocked": 0
+  },
+  "ashby:pylon": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:procurify": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:quora": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:plaid": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:runway": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:resend": {
+   "raw": 10,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 10
+  },
+  "ashby:replit": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:revenuecat": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:ramp": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:render": {
+   "raw": 8,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 8
+  },
+  "ashby:zapier": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:supabase": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "ashby:searchapi": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:warp": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:sanity": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:zed": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:vanta": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "workable:biomapas (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:amber (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:shortpoint (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:binance (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "smartrecruiters:binance (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:nielseniq (keşif)": {
+   "raw": 10,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 10
+  },
+  "recruitee:novakidschool (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:orbisoperations (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:acryldata (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:dataroid (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:productpeople (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:powerprozesse (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "workable:fpmarkets (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:the-studio (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:appen (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:bitpanda (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:qblox (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:bounteous": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:codeway (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:appen (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:bybit (keşif)": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "greenhouse:dreamgames (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:insider (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:lemon-io (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:invisible (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:oyster (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:sysdig": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "recruitee:techbizglobal (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:remote (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:peakgames (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:rollic (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:telus-digital (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:workleap (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:kws (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:rws (keşif)": {
+   "raw": 16,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 2,
+   "blocked": 14
+  },
+  "recruitee:obilet (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:bugece (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:amplemarket (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:talan (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:dreamgames (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:wesupplytalent (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:alorica (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "workable:supportyourapp (keşif)": {
+   "raw": 131,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 131
+  },
+  "lever:commencis (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:ttec (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:sutherland (keşif)": {
+   "raw": 5,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 5
+  },
+  "greenhouse:medsien (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:hasbro (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:veeamsoftware (keşif)": {
+   "raw": 11,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 11
+  },
+  "ashby:everai (keşif)": {
+   "raw": 9,
+   "intern": 0,
+   "tr": 1,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 8
+  },
+  "ashby:buffer (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:whitetech (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:teleperformance (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:ewor (keşif)": {
+   "raw": 350,
+   "intern": 0,
+   "tr": 3,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 347
+  },
+  "ashby:clickhouse (keşif)": {
+   "raw": 17,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 17
+  },
+  "recruitee:scholarshipowl (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:enveritas (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:growetalents (keşif)": {
+   "raw": 11,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 8,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "ashby:mastra (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:lightdash (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "workable:hospitable (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:paddle (keşif)": {
+   "raw": 5,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 5
+  },
+  "ashby:phantom (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:prefect (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 1,
+   "blocked": 0
+  },
+  "ashby:railway (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:roboflow (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:stickermule (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:synthesia (keşif)": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "greenhouse:swordhealth (keşif)": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "recruitee:allshoretalent (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:metabase (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:mailerlite (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:udacity (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:n8n (keşif)": {
+   "raw": 9,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 9
+  },
+  "smartrecruiters:timedoctor (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:aplayers (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "workable:ajaib (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:datacor (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:axon (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:ewor (keşif)": {
+   "raw": 36,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 36
+  },
+  "workable:cxg (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:timedoctor (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:kinsta (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:drivetrain (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:numab (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:majorleaguehacking (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:pirsonal (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:procoffeegear (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:swapcard (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "workable:feraset (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 1,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:espace (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "recruitee:sequra (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:censys (keşif)": {
+   "raw": 7,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 1,
+   "unknown": 0,
+   "blocked": 6
+  },
+  "ashby:progress-partners (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "greenhouse:launchdarkly (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:cambly (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:growmodo (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:xsolla (keşif)": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "ashby:hercules (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:tether (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:docplanner (keşif)": {
+   "raw": 2,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 2
+  },
+  "lever:picus (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "smartrecruiters:experian (keşif)": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 3
+  },
+  "workable:crossbordertalents (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "workable:crystalia-glass (keşif)": {
+   "raw": 30,
+   "intern": 0,
+   "tr": 2,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 28
+  },
+  "lever:doxel (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:gruns (keşif)": {
+   "raw": 3,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 3,
+   "blocked": 0
+  },
+  "smartrecruiters:devoteam (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:lostar (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:oak (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "smartrecruiters:petaasia (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:change (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "smartrecruiters:yassir (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "greenhouse:array (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "ashby:anyone-ai (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:oak (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "ashby:keyrock (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:mikroyazilim (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:flyingbisons (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:change (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:quantummetric (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 1,
+   "blocked": 0
+  },
+  "lever:trendyol (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "recruitee:rebootmonkey (keşif)": {
+   "raw": 0,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "lever:toptal (keşif)": {
+   "raw": 1,
+   "intern": 0,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 1
+  },
+  "Himalayas 🌍": {
+   "raw": 247,
+   "intern": 15,
+   "tr": 0,
+   "candidate": 0,
+   "ok": 224,
+   "unknown": 0,
+   "blocked": 8
+  },
+  "Himalayas 🇹🇷": {
+   "raw": 352,
+   "intern": 5,
+   "tr": 347,
+   "candidate": 0,
+   "ok": 0,
+   "unknown": 0,
+   "blocked": 0
+  },
+  "Himalayas": {
+   "raw": 3000,
+   "intern": 40,
+   "tr": 29,
+   "candidate": 0,
+   "ok": 10,
+   "unknown": 11,
+   "blocked": 2910
+  },
+  "_keşif": {
+   "şirket": 420,
+   "deneme": 24,
+   "yeni_bulunan_sayfa": 1,
+   "toplam_keşfedilen": 129,
+   "tohum": 126,
+   "tohumdan_bulunan": 47
+  }
+ },
+ "dups": 91
+}
